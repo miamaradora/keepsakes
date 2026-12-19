@@ -84,6 +84,35 @@ dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
 .cb button{flex:1;width:38px;border-radius:12px;background:var(--sageT);font-weight:800;font-size:16px}
 .cb button:disabled{opacity:.35}
 .cb button[data-rmf]{color:var(--clay)}
+.card.hold{opacity:.3}
+.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:scale(1.05);box-shadow:0 14px 30px rgba(40,25,10,.3)}
+.pad{background:var(--card);border-radius:26px;padding:12px 14px 14px;margin-top:12px;box-shadow:var(--sh)}
+.pad button{touch-action:manipulation}
+.pad button:disabled{opacity:.35}
+.pad button:active:not(:disabled){transform:translateY(2px)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sh .nm{flex:1;text-align:center;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{padding:8px 14px;border-radius:999px;background:var(--sageT);font-weight:800;font-size:14px}
+.pill.del{color:var(--clay)}
+.pm{display:flex;justify-content:space-around;align-items:center;margin:8px 0 14px}
+.dpad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:2px}
+.dpad button{background:var(--sageT);display:grid;place-items:center;color:var(--ink)}
+.dpad svg{width:20px;height:20px}
+.dpad .u{grid-area:1/2;border-radius:16px 16px 4px 4px}
+.dpad .l{grid-area:2/1;border-radius:16px 4px 4px 16px}
+.dpad .l svg{transform:rotate(-90deg)}
+.dpad .r{grid-area:2/3;border-radius:4px 16px 16px 4px}
+.dpad .r svg{transform:rotate(90deg)}
+.dpad .d{grid-area:3/2;border-radius:4px 4px 16px 16px}
+.dpad .d svg{transform:rotate(180deg)}
+.dpad .c{grid-area:2/2;background:var(--sageT)}
+.abxy{position:relative;width:150px;height:150px}
+.rb{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--sage);color:#fff;font-weight:800;font-size:13px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.rb.t{left:47px;top:0;font-size:26px}.rb.b{left:47px;bottom:0;font-size:26px}.rb.l{left:0;top:47px}.rb.r{right:0;top:47px}
+.card.sel{box-shadow:0 0 0 3px var(--sage),var(--sh)}
+.pic .ph{position:absolute;inset:0;margin:auto;width:46%;height:46%;color:var(--sage);opacity:.6}
+.fh{display:flex;gap:14px;align-items:center;margin:14px 0}
+.fp{width:92px;flex:none;margin:0}
 .note{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sageT);border-radius:18px;padding:10px 12px 10px 16px;margin-bottom:12px;font-weight:700}
 .note .row{flex:none;flex-wrap:nowrap}
 .note .btn{padding:8px 14px}
@@ -105,12 +134,12 @@ dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROOMS={cream:{n:'Cream loft',fl:'#E8D5B8',wl:'#F3E8D8',wr:'#EBDDC8',ac:'#C9A27F'},sage:{n:'Sage nook',fl:'#D9D2BC',wl:'#C9D4BF',wr:'#BBC9B0',ac:'#8FA286'},clay:{n:'Clay studio',fl:'#E2C9AE',wl:'#EBC9AF',wr:'#DDB296',ac:'#B8745A'}};
-let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false};
+let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false,cv:'items',folders:[],fid:null,fd:null};
 /* storage (IndexedDB, guarded) */
 const DB=()=>new Promise((ok,no)=>{const r=indexedDB.open('keepsakes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function kvGet(k){try{const d=await DB();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})}catch(e){}}
 async function kvSet(k,v){try{const d=await DB();d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
-const save=()=>{S.meta.changes++;kvSet('items',S.items);kvSet('rooms',{rid:S.rid,by:S.by});kvSet('meta',S.meta)};
+const save=()=>{S.meta.changes++;kvSet('items',S.items);kvSet('rooms',{rid:S.rid,by:S.by});kvSet('folders',S.folders);kvSet('meta',S.meta)};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 const fileURL=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
@@ -122,8 +151,30 @@ function roomSVG(R){return `<svg viewBox="0 0 400 340" preserveAspectRatio="xMid
 const hay=i=>[i.name,...i.fields.flatMap(c=>[c.k,c.v])].join(' ').toLowerCase();
 function vGrid(){const t=S.q.toLowerCase().split(/\s+/).filter(Boolean),L=S.items.filter(i=>t.every(w=>hay(i).includes(w)));
  if(!L.length)return `<div class="empty"><div class="blob">✦</div><p>${S.items.length?'Nothing matches that search. Try a different word.':'Your catalog is empty. Tap Add to make your first keepsake.'}</p></div>`;
- return `<div class="grid">${L.map(i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" alt=""></div><b>${esc(i.name)}</b><span>${esc(i.fields[0]?i.fields[0].v:' ')}</span></button>`).join('')}</div>`}
-const vCat=()=>`<div class="top"><h1>Catalog</h1><p>${S.items.length} keepsake${S.items.length==1?'':'s'}</p></div>${banner()}<input id="q" class="search" type="search" placeholder="Search names, values, notes, custom fields" value="${esc(S.q)}"><div id="res">${vGrid()}</div>`;
+ return `<div class="grid" ${S.q.trim()?'':'data-ordc="items"'}>${L.map(i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" alt=""></div><b>${esc(i.name)}</b><span>${esc(i.fields[0]?i.fields[0].v:' ')}</span></button>`).join('')}</div>`}
+const vCat=()=>`<div class="top"><h1>Catalog</h1><p>${S.items.length} keepsake${S.items.length==1?'':'s'}</p></div>${banner()}<div class="chips"><button class="chip ${S.cv=='items'?'on':''}" data-seg="items">Items</button><button class="chip ${S.cv=='folders'?'on':''}" data-seg="folders">Folders</button></div>${S.cv=='folders'?vFolders():`<input id="q" class="search" type="search" placeholder="Search names, values, notes, custom fields" value="${esc(S.q)}">${S.items.length>1?'<p class="mut" style="margin:8px 4px 0;font-size:13px">Hold an item, then drag to reorder.</p>':''}<div id="res">${vGrid()}</div>`}`;
+/* folders */
+const norm=s=>String(s||'').trim().toLowerCase();
+const auto=(f,i)=>f.rule&&norm(f.rule.k)&&i.fields.some(c=>norm(c.k)==norm(f.rule.k)&&(!norm(f.rule.v)||norm(c.v)==norm(f.rule.v)));
+const fItems=f=>{const o=f.order||[];return S.items.filter(i=>f.items.includes(i.id)||auto(f,i)).sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return(x<0?1e6:x)-(y<0?1e6:y)})};
+const FL=()=>S.tab=='catalog'&&S.fd?S.fd.fields:S.draft.fields;
+const cnt=n=>n+' item'+(n==1?'':'s');
+const iCard=i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" alt=""></div><b>${esc(i.name)}</b><span>${esc(i.fields[0]?i.fields[0].v:' ')}</span></button>`;
+const fpic=f=>f.img?`<img src="${f.img}" alt="">`:`<svg class="ph" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>`;
+const vFolders=()=>`<div class="row" style="margin:6px 0 0"><button class="btn" data-fnew>New folder</button></div>`+(S.folders.length?`<div class="grid">${S.folders.map(f=>`<button class="card" data-fopen="${f.id}"><div class="pic">${fpic(f)}</div><b>${esc(f.name)}</b><span>${cnt(fItems(f).length)}${f.rule?' (auto)':''}</span></button>`).join('')}</div>`:`<div class="empty"><div class="blob">✦</div><p>No folders yet. Make one to group your keepsakes.</p></div>`);
+function vFolder(){const f=S.folders.find(x=>x.id==S.fid);if(!f){S.fid=null;return vCat()}const L=fItems(f);
+ return `<button class="chip" data-fback>‹ Folders</button><div class="fh"><div class="pic fp">${fpic(f)}</div><div><h2 style="margin:0">${esc(f.name)}</h2><p class="mut" style="margin:2px 0 0">${cnt(L.length)}${f.rule?'. Auto: '+esc(f.rule.k)+(f.rule.v?' = '+esc(f.rule.v):''):''}</p></div></div>${f.fields.length?`<div class="ctl" style="margin-top:0"><dl style="margin:0">${f.fields.map(c=>`<dt>${esc(c.k)}</dt><dd>${esc(c.v)}</dd>`).join('')}</dl></div>`:''}<div class="row" style="margin:12px 0"><button class="btn alt" data-fedit="${f.id}">Edit folder and items</button></div>${L.length?`<div class="grid" data-ordc="folder">${L.map(iCard).join('')}</div>`:`<div class="empty"><p>This folder is empty. Edit it to pick items or set an auto-add rule.</p></div>`}`}
+const mcT=()=>{if(!norm(S.fd.rule.k))return '';const n=S.items.filter(i=>auto(S.fd,i)).length;return 'Matches '+cnt(n)+' right now.'};
+const vPick=()=>S.items.length?`<div class="grid">${S.items.map(i=>{const a=auto(S.fd,i),on=S.fd.items.includes(i.id);return `<button class="card ${on||a?'sel':''}" data-pick="${i.id}"><div class="pic"><img src="${i.art}" alt=""></div><b>${esc(i.name)}</b><span>${a?'Added by rule':on?'Added':'Tap to add'}</span></button>`}).join('')}</div>`:'<p class="mut">Add keepsakes first.</p>';
+const fedit=F=>`<p class="mut" style="margin:-4px 0 4px">Reorder or remove anything.</p>${F.map((c,n)=>`<div class="cf"><div class="cc"><input class="in" data-ck="${n}" value="${esc(c.k)}" placeholder="Label"><textarea class="in" data-cv="${n}" rows="${c.v.length>38?3:1}" placeholder="Detail">${esc(c.v)}</textarea></div><div class="cb"><button data-mv="${n}:-1" ${n?'':'disabled'}>↑</button><button data-mv="${n}:1" ${n<F.length-1?'':'disabled'}>↓</button><button data-rmf="${n}">×</button></div></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn alt" data-addf>Add a detail</button></div>`;
+function vFEdit(){const d=S.fd;return `<button class="chip" data-fcancel>‹ Back</button><div class="top"><h1>${d.id?'Edit folder':'New folder'}</h1><p>Group your keepsakes and give the folder its own look.</p></div>
+<label class="drop prev" style="margin-top:0;aspect-ratio:2;border:2.5px dashed var(--line)"><input type="file" id="fimg" accept="image/*" hidden>${d.img?`<img src="${d.img}" alt="" style="object-fit:contain;width:auto;max-width:90%">`:'Choose a folder image (optional)'}</label>${d.img?`<div class="row" style="margin-top:8px"><button class="btn alt" data-fnoimg>Remove image</button></div>`:''}
+<label class="f">Folder name<input class="in" data-fd="name" value="${esc(d.name)}" placeholder="The monsters"></label>
+<h3>Details</h3>${fedit(d.fields)}
+<h3>Auto-add items</h3><p class="mut" style="margin:-4px 0 4px">Add every item that has this detail. Leave the value empty to match any value.</p>
+<div class="cf"><div class="cc"><input class="in" data-rk value="${esc(d.rule.k)}" placeholder="Detail label, like Type"><input class="in" data-rv value="${esc(d.rule.v)}" placeholder="Value, like The monsters"></div></div><p class="mut" id="mc">${mcT()}</p>
+<h3>Pick items by hand</h3><div id="pk">${vPick()}</div>
+<div class="row" style="margin-top:22px"><button class="btn" data-fsave>Save folder</button><button class="btn del" data-fcancel>Cancel</button>${d.id?`<button class="btn del" data-fdel="${d.id}">${S.cdel==d.id?'Tap again to delete':'Delete folder'}</button>`:''}</div>${d.id?'<p class="mut" style="margin-top:10px">Deleting a folder keeps its items.</p>':''}`}
 const ago=t=>{if(!t)return 'Never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'Today':d==1?'Yesterday':d+' days ago'};
 const banner=()=>S.items.length&&!S.hide&&(!S.meta.last||S.meta.changes>=3)?`<div class="note"><span>${S.meta.last?'You have changes that aren’t backed up.':'You haven’t saved a backup yet.'}</span><div class="row"><button class="btn" data-tab="backup">Back up</button><button class="btn alt" data-hide>Later</button></div></div>`:'';
 const vBackup=()=>`<div class="top"><h1>Backup</h1><p>Keep your keepsakes safe on your own phone.</p></div>
@@ -136,9 +187,10 @@ function vSheet(){const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').inner
  $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
 const pst=p=>`left:${p.x}%;top:${p.y}%;width:${p.s*24}%;transform:translate(-50%,-92%) scaleX(${p.f?-1:1});z-index:${Math.round(p.y*10)+p.z}`;
 function pel(p){const i=S.items.find(x=>x.id==p.id);return i?`<img class="pi ${p.pid==S.sel?'sel':''} ${p.lock?'lk':''}" data-pid="${p.pid}" draggable="false" src="${i.art}" style="${pst(p)}" alt="">`:''}
-function vCtl(){const p=S.by[S.rid].find(q=>q.pid==S.sel);if(!p)return `<p class="hint">Tap an item in the room to resize, flip, or lock it in place.</p>`;
- return `<div class="ctl"><label>Size<input type="range" id="sz" min=".4" max="2.5" step=".05" value="${p.s}"></label><div class="row"><button class="btn alt" data-act="flip">Flip</button><button class="btn alt" data-act="up">Forward</button><button class="btn alt" data-act="dn">Back</button><button class="btn alt" data-act="lock">${p.lock?'Unlock':'Set in place'}</button><button class="btn del" data-act="rm">Remove</button></div></div>`}
-const vRoom=()=>`<div class="top"><h1>Room</h1><p>Drag items to move them.</p></div><div class="chips">${Object.entries(ROOMS).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button></div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div><div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`;
+const AR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7l7 10H5z"/></svg>';
+function vCtl(){const L=S.by[S.rid],p=L.find(q=>q.pid==S.sel),d=p?'':'disabled',it=p&&S.items.find(i=>i.id==p.id),c=L.length>1?'':'disabled';
+ return `<div class="pad"><div class="sh"><button class="pill" data-cyc="-1" ${c}>‹ Prev</button><span class="nm">${it?esc(it.name):'Nothing selected'}</span><button class="pill" data-cyc="1" ${c}>Next ›</button></div><div class="pm"><div class="dpad"><button class="u" data-nudge="0,-1" ${d}>${AR}</button><button class="l" data-nudge="-1,0" ${d}>${AR}</button><span class="c"></span><button class="r" data-nudge="1,0" ${d}>${AR}</button><button class="d" data-nudge="0,1" ${d}>${AR}</button></div><div class="abxy"><button class="rb t" data-size="1" ${d}>+</button><button class="rb l" data-act="flip" ${d}>Flip</button><button class="rb r" data-act="lock" ${d}>${p&&p.lock?'Unlock':'Lock'}</button><button class="rb b" data-size="-1" ${d}>−</button></div></div><div class="row" style="justify-content:center"><button class="pill" data-act="dn" ${d}>Send back</button><button class="pill" data-act="up" ${d}>Bring front</button><button class="pill del" data-act="rm" ${d}>Remove</button></div><p class="hint" style="text-align:center;margin:10px 0 0;font-size:13px">Tap an item to select it. Hold the arrows or + and − to keep going.</p></div>`}
+const vRoom=()=>`<div class="top"><h1>Room</h1><p>Drag to move, pinch to resize.</p></div><div class="chips">${Object.entries(ROOMS).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button></div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div><div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`;
 function vAdd(){const d=S.draft||(S.draft={name:'',fields:[{k:'Value',v:''},{k:'Category',v:''},{k:'Notes',v:''}],art:''});
  return `<div class="top"><h1>${d.id?'Edit keepsake':'Add a keepsake'}</h1><p>Import your finished image. A PNG or WebP with a transparent background works best.</p></div>
 <label class="drop prev" style="margin-top:0;border:2.5px dashed var(--line)"><input type="file" id="file" accept="image/png,image/webp,image/*" hidden>${d.art?`<img src="${d.art}" alt="" style="object-fit:contain;width:auto;max-width:90%">`:'Choose an image'}</label>
@@ -146,18 +198,29 @@ function vAdd(){const d=S.draft||(S.draft={name:'',fields:[{k:'Value',v:''},{k:'
 <h3>Details</h3><p class="mut" style="margin:-4px 0 4px">Reorder or remove anything. The top detail shows on the catalog card.</p>${d.fields.map((c,n)=>`<div class="cf"><div class="cc"><input class="in" data-ck="${n}" value="${esc(c.k)}" placeholder="Label"><textarea class="in" data-cv="${n}" rows="${c.v.length>38?3:1}" placeholder="Detail">${esc(c.v)}</textarea></div><div class="cb"><button data-mv="${n}:-1" ${n?'':'disabled'}>↑</button><button data-mv="${n}:1" ${n<d.fields.length-1?'':'disabled'}>↓</button><button data-rmf="${n}">×</button></div></div>`).join('')}
 <div class="row" style="margin-top:12px"><button class="btn alt" data-addf>Add a detail</button></div>
 <div class="row" style="margin-top:22px"><button class="btn" data-save>Save keepsake</button><button class="btn del" data-cancel>Cancel</button></div>`}
-function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));$('#app').innerHTML={catalog:vCat,room:vRoom,add:vAdd,backup:vBackup}[S.tab]();vSheet()}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));$('#app').innerHTML={catalog:()=>S.fd?vFEdit():S.fid?vFolder():vCat(),room:vRoom,add:vAdd,backup:vBackup}[S.tab]();vSheet()}
 /* actions */
 function addToRoom(id){const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),id,x:44+Math.random()*12,y:70+Math.random()*6,s:1,f:false,z:0,lock:false};S.by[S.rid].push(p);S.sel=p.pid;save()}
 const mark=()=>document.querySelectorAll('.pi').forEach(e=>e.classList.toggle('sel',e.dataset.pid==S.sel));
-document.addEventListener('click',e=>{const t=e.target.closest('button,.scrim');if(!t)return;const D=t.dataset;
+document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('button,.scrim');if(!t)return;const D=t.dataset;
  if('export' in D)return exportData();
  if('hide' in D){S.hide=true;return render()}
+ if(D.seg){S.cv=D.seg;S.fid=null;return render()}
+ if('fnew' in D){S.fd={name:'',img:'',fields:[],rule:{k:'',v:''},items:[]};return render()}
+ if(D.fopen){S.fid=D.fopen;return render()}
+ if('fback' in D){S.fid=null;return render()}
+ if(D.fedit){S.fd=JSON.parse(JSON.stringify(S.folders.find(x=>x.id==D.fedit)));if(!S.fd.rule)S.fd.rule={k:'',v:''};return render()}
+ if('fcancel' in D){S.fd=null;S.cdel=null;return render()}
+ if(D.cyc){const L=S.by[S.rid];if(L.length<2)return;let n=L.findIndex(q=>q.pid==S.sel);if(n<0)n=D.cyc>0?-1:0;S.sel=L[(n+ +D.cyc+L.length)%L.length].pid;mark();$('#ctl').innerHTML=vCtl();return}
+ if('fnoimg' in D){S.fd.img='';return render()}
+ if(D.pick){if(auto(S.fd,S.items.find(x=>x.id==D.pick)))return toast('Already added by the rule');const L=S.fd.items,n=L.indexOf(D.pick);if(n>-1)L.splice(n,1);else L.push(D.pick);$('#pk').innerHTML=vPick();return}
+ if(D.fdel){if(S.cdel!=D.fdel){S.cdel=D.fdel;return render()}S.folders=S.folders.filter(f=>f.id!=D.fdel);S.fd=null;S.fid=null;S.cdel=null;save();toast('Folder deleted');return render()}
+ if('fsave' in D){const d=S.fd;if(!d.name.trim())return toast('Give the folder a name first');const rec={id:d.id||'f'+Date.now().toString(36),name:d.name.trim(),img:d.img||'',fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),rule:norm(d.rule.k)?{k:d.rule.k.trim(),v:d.rule.v.trim()}:null,items:d.items,order:d.order||[]},n=S.folders.findIndex(f=>f.id==rec.id);if(n>-1)S.folders[n]=rec;else S.folders.push(rec);S.fd=null;S.fid=rec.id;S.cv='folders';S.cdel=null;save();toast('Folder saved');return render()}
  if(D.tab){S.tab=D.tab;S.open=null;if(D.tab!='add'&&S.draft&&!S.draft.id&&!S.draft.name&&!S.draft.orig)S.draft=null;return render()}
  if(D.open){S.open=D.open;S.cdel=null;return vSheet()}
  if('close' in D){S.open=null;return vSheet()}
  if(D.edit){const i=S.items.find(x=>x.id==D.edit);S.draft=JSON.parse(JSON.stringify(i));S.open=null;S.tab='add';return render()}
- if(D.del){if(S.cdel!=D.del){S.cdel=D.del;return vSheet()}S.items=S.items.filter(i=>i.id!=D.del);for(const k in S.by)S.by[k]=S.by[k].filter(p=>p.id!=D.del);S.open=null;S.cdel=null;save();toast('Deleted');return render()}
+ if(D.del){if(S.cdel!=D.del){S.cdel=D.del;return vSheet()}S.items=S.items.filter(i=>i.id!=D.del);S.folders.forEach(f=>f.items=f.items.filter(x=>x!=D.del));for(const k in S.by)S.by[k]=S.by[k].filter(p=>p.id!=D.del);S.open=null;S.cdel=null;save();toast('Deleted');return render()}
  if(D.place){addToRoom(D.place);S.open=null;S.tab='room';toast('Added to '+ROOMS[S.rid].n);return render()}
  if(D.room){S.rid=D.room;S.sel=null;save();return render()}
  if('snap' in D){S.snap=!S.snap;return render()}
@@ -165,9 +228,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.scrim');
  if(D.act){const L=S.by[S.rid],p=L.find(q=>q.pid==S.sel);if(!p)return;
   if(D.act=='flip')p.f=!p.f;if(D.act=='up')p.z+=15;if(D.act=='dn')p.z-=15;if(D.act=='lock')p.lock=!p.lock;
   if(D.act=='rm'){S.by[S.rid]=L.filter(q=>q!==p);S.sel=null}save();return render()}
- if('addf' in D){S.draft.fields.push({k:'',v:''});return render()}
- if(D.rmf){S.draft.fields.splice(+D.rmf,1);return render()}
- if(D.mv){const[n,s]=D.mv.split(':').map(Number),F=S.draft.fields,m=n+s;if(m>=0&&m<F.length)[F[n],F[m]]=[F[m],F[n]];return render()}
+ if('addf' in D){FL().push({k:'',v:''});return render()}
+ if(D.rmf){FL().splice(+D.rmf,1);return render()}
+ if(D.mv){const[n,s]=D.mv.split(':').map(Number),F=FL(),m=n+s;if(m>=0&&m<F.length)[F[n],F[m]]=[F[m],F[n]];return render()}
  if('cancel' in D){S.draft=null;S.tab='catalog';return render()}
  if('save' in D){const d=S.draft;if(!d.art)return toast('Add an image first');if(!d.name.trim())return toast('Give it a name first');
   const rec={id:d.id||Date.now().toString(36),name:d.name.trim(),fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),art:d.art};
@@ -176,16 +239,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.scrim');
 document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(t.id=='q'){S.q=t.value;$('#res').innerHTML=vGrid()}
  else if(D.f)S.draft[D.f]=t.value;
- else if(D.ck!==undefined)S.draft.fields[D.ck].k=t.value;
- else if(D.cv!==undefined)S.draft.fields[D.cv].v=t.value;
+ else if(D.ck!==undefined)FL()[D.ck].k=t.value;
+ else if(D.cv!==undefined)FL()[D.cv].v=t.value;
+ else if(D.fd)S.fd[D.fd]=t.value;
+ else if(D.rk!==undefined||D.rv!==undefined){S.fd.rule[D.rk!==undefined?'k':'v']=t.value;$('#mc').innerHTML=mcT();$('#pk').innerHTML=vPick()}
  else if(t.id=='sz'){const p=S.by[S.rid].find(q=>q.pid==S.sel),el=document.querySelector(`.pi[data-pid="${S.sel}"]`);if(p&&el){p.s=+t.value;el.style.width=p.s*24+'%'}}});
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id=='sz')save();
+ if(t.id=='fimg'&&t.files[0]){try{S.fd.img=await prepArt(t.files[0])}catch(x){return toast('That image couldn’t be opened')}render()}
  if(t.id=='imp'&&t.files[0]){await importData(t.files[0]);t.value=''}
  if(t.id=='file'&&t.files[0]){try{S.draft.art=await prepArt(t.files[0])}catch(x){return toast('That image couldn’t be opened')}render()}});
 /* backup */
 async function exportData(){
- const data=JSON.stringify({app:'keepsakes',v:1,saved:new Date().toISOString(),items:S.items,rooms:{rid:S.rid,by:S.by}}),name='keepsakes-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([data],name,{type:'application/json'});
+ const data=JSON.stringify({app:'keepsakes',v:1,saved:new Date().toISOString(),items:S.items,folders:S.folders,rooms:{rid:S.rid,by:S.by}}),name='keepsakes-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([data],name,{type:'application/json'});
  try{
   if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Keepsakes backup'});
   else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -194,15 +260,49 @@ async function exportData(){
 async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='keepsakes'||!Array.isArray(j.items))throw 0;let add=0;
   for(const i of j.items){if(!i||!i.id||!i.art)continue;const rec={id:String(i.id),name:String(i.name||'Untitled'),art:i.art,fields:(Array.isArray(i.fields)?i.fields:[]).map(c=>({k:String(c.k),v:String(c.v)}))},n=S.items.findIndex(x=>x.id==rec.id);if(n>-1)S.items[n]=rec;else{S.items.push(rec);add++}}
   const by=(j.rooms&&j.rooms.by)||{};for(const k in S.by){const cur=new Set(S.by[k].map(p=>p.pid));(by[k]||[]).forEach(p=>{if(p&&!cur.has(p.pid)&&S.items.some(i=>i.id==p.id))S.by[k].push(p)})}
+  (Array.isArray(j.folders)?j.folders:[]).forEach(f=>{if(!f||!f.id||!f.name||S.folders.some(x=>x.id==f.id))return;S.folders.push({id:String(f.id),name:String(f.name),img:f.img||'',fields:(Array.isArray(f.fields)?f.fields:[]).map(c=>({k:String(c.k),v:String(c.v)})),rule:f.rule&&f.rule.k?{k:String(f.rule.k),v:String(f.rule.v||'')}:null,items:Array.isArray(f.items)?f.items.filter(x=>S.items.some(i=>i.id==x)):[],order:Array.isArray(f.order)?f.order.map(String):[]})});
   save();toast(add+' new keepsake'+(add==1?'':'s')+' restored');render()}catch(e){toast('That doesn’t look like a Keepsakes backup')}}
 /* swipe down on the sheet handle to close */
 let sw=null;
 document.addEventListener('pointerdown',e=>{const g=e.target.closest('.grab');if(g){sw={y:e.clientY,p:g.parentNode,d:0};try{g.setPointerCapture(e.pointerId)}catch(x){}}});
 document.addEventListener('pointermove',e=>{if(sw){sw.d=Math.max(0,e.clientY-sw.y);sw.p.style.transform='translateY('+sw.d+'px)'}});
 document.addEventListener('pointerup',()=>{if(sw){const d=sw.d;sw.p.style.transform='';sw=null;if(d>80){S.open=null;vSheet()}}});
+/* hold to reorder items */
+let rd=null,noc=false;
+const ordCards=c=>[...c.children].filter(x=>x.matches('.card'));
+function startRd(){if(!rd)return;const r=rd.el.getBoundingClientRect(),g=rd.el.cloneNode(true);g.className='card ghost';g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';document.body.appendChild(g);Object.assign(rd,{g,ox:rd.x-r.left,oy:rd.y-r.top,cy:rd.y,on:true});rd.el.classList.add('hold');if(navigator.vibrate)navigator.vibrate(12);rd.i=setInterval(()=>{if(rd.cy<90)scrollBy(0,-14);else if(rd.cy>innerHeight-140)scrollBy(0,14)},16)}
+function commitOrd(c){const ids=ordCards(c).map(x=>x.dataset.open);if(c.dataset.ordc=='items')S.items=ids.map(id=>S.items.find(i=>i.id==id)).filter(Boolean).concat(S.items.filter(i=>!ids.includes(i.id)));else{const f=S.folders.find(x=>x.id==S.fid);if(f)f.order=ids}save()}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-ordc]>.card');if(!el||(e.pointerType=='mouse'&&e.button))return;rd={el,c:el.parentNode,x:e.clientX,y:e.clientY,id:e.pointerId,on:false};rd.t=setTimeout(startRd,380)});
+document.addEventListener('pointermove',e=>{if(!rd||e.pointerId!=rd.id)return;
+ if(!rd.on){if(Math.hypot(e.clientX-rd.x,e.clientY-rd.y)>10){clearTimeout(rd.t);rd=null}return}
+ rd.cy=e.clientY;rd.g.style.left=e.clientX-rd.ox+'px';rd.g.style.top=e.clientY-rd.oy+'px';
+ const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest('[data-ordc]>.card');
+ if(c&&c!==rd.el&&c.parentNode===rd.c){const b=c.getBoundingClientRect();rd.c.insertBefore(rd.el,e.clientX<b.left+b.width/2?c:c.nextSibling)}});
+const rend=e=>{if(!rd||e.pointerId!=rd.id)return;clearTimeout(rd.t);clearInterval(rd.i);if(rd.on){rd.g.remove();rd.el.classList.remove('hold');commitOrd(rd.c);noc=true;setTimeout(()=>noc=false,450)}rd=null};
+document.addEventListener('pointerup',rend);document.addEventListener('pointercancel',rend);
+document.addEventListener('touchmove',e=>{if(rd&&rd.on)e.preventDefault()},{passive:false});
+/* room: pinch to resize, hold-to-repeat pad buttons */
+const ptrs=new Map();let pinch=null,hold=null;
+const pd=()=>{const[a,b]=[...ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+const pel2=p=>document.querySelector('.pi[data-pid="'+p.pid+'"]');
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#stage'))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size==2){const p=S.by[S.rid].find(q=>q.pid==S.sel);if(p&&!p.lock){drag=null;pinch={p,d0:pd(),s0:p.s,el:pel2(p)}}}});
+document.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&ptrs.size==2&&pinch.el){const p=pinch.p;p.s=Math.max(.3,Math.min(3,pinch.s0*pd()/pinch.d0));pinch.el.style.width=p.s*24+'%'}});
+const pend=e=>{if(!ptrs.delete(e.pointerId))return;if(pinch&&ptrs.size<2){pinch=null;save()}};
+document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+function stepSel(k,v){const p=S.by[S.rid].find(q=>q.pid==S.sel);if(!p||p.lock)return false;const el=pel2(p);if(!el)return false;
+ if(k=='size'){p.s=Math.max(.3,Math.min(3,Math.round((p.s+v*.05)*100)/100));el.style.width=p.s*24+'%'}
+ else{const st=S.snap?5:.8;p.x=Math.max(0,Math.min(100,p.x+v[0]*st));p.y=Math.max(10,Math.min(100,p.y+v[1]*st));el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.zIndex=Math.round(p.y*10)+p.z}return true}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-nudge],[data-size]');if(!b||b.disabled)return;
+ const f=()=>b.dataset.nudge?stepSel('move',b.dataset.nudge.split(',').map(Number)):stepSel('size',+b.dataset.size);
+ if(!f())return;hold={t:setTimeout(()=>{hold.i=setInterval(f,S.snap?170:55)},350)};e.preventDefault()});
+const hend=()=>{if(hold){clearTimeout(hold.t);clearInterval(hold.i);hold=null;save()}};
+document.addEventListener('pointerup',hend);document.addEventListener('pointercancel',hend);
 /* room dragging */
 let drag=null;
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('.pi');
+document.addEventListener('pointerdown',e=>{if(ptrs.size>1)return;const el=e.target.closest('.pi');
  if(!el){if(e.target.closest('#stage')&&S.sel){S.sel=null;mark();$('#ctl').innerHTML=vCtl()}return}
  const p=S.by[S.rid].find(q=>q.pid==el.dataset.pid);if(!p)return;
  if(S.sel!=p.pid){S.sel=p.pid;mark();$('#ctl').innerHTML=vCtl()}
@@ -219,7 +319,7 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
  x.fillStyle='#4A4038';[72,108].forEach(v=>{x.beginPath();x.arc(v,98,6,0,7);x.fill()});x.fillStyle='#C9916F';x.beginPath();x.arc(90,118,6,0,7);x.fill();
  const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)})();
 /* boot */
-(async()=>{const it=await kvGet('items'),rm=await kvGet('rooms'),mt=await kvGet('meta');if(mt)S.meta=mt;try{if(navigator.storage&&navigator.storage.persist){const ok=(await navigator.storage.persisted())||(await navigator.storage.persist());S.persist=ok?'on':'off'}else S.persist='na'}catch(e){S.persist='na'}if(Array.isArray(it))S.items=it.map(({orig,value,cat,notes,custom,...r})=>r.fields?r:{...r,fields:[['Value',value],['Category',cat],['Notes',notes]].filter(a=>a[1]).map(a=>({k:a[0],v:a[1]})).concat(custom||[])});if(rm&&rm.by){S.by=Object.assign(S.by,rm.by);S.rid=ROOMS[rm.rid]?rm.rid:'cream'}render()})();
+(async()=>{const it=await kvGet('items'),rm=await kvGet('rooms'),mt=await kvGet('meta'),fo=await kvGet('folders');if(mt)S.meta=mt;if(Array.isArray(fo))S.folders=fo;try{if(navigator.storage&&navigator.storage.persist){const ok=(await navigator.storage.persisted())||(await navigator.storage.persist());S.persist=ok?'on':'off'}else S.persist='na'}catch(e){S.persist='na'}if(Array.isArray(it))S.items=it.map(({orig,value,cat,notes,custom,...r})=>r.fields?r:{...r,fields:[['Value',value],['Category',cat],['Notes',notes]].filter(a=>a[1]).map(a=>({k:a[0],v:a[1]})).concat(custom||[])});if(rm&&rm.by){S.by=Object.assign(S.by,rm.by);S.rid=ROOMS[rm.rid]?rm.rid:'cream'}render()})();
 </script>
 </body>
 </html>
