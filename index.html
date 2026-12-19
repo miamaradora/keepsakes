@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keepsakes</title>
+<meta name="claude:search" content="Keepsakes is a cozy personal app for cataloging real-world items as cute digital twins. Import your cartoon item images, add details, search your catalog, and arrange items in isometric rooms. Soft earth-tone look, like a collectible toy shelf or a pocket dollhouse.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keepsakes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F1ECE4">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1ECE4;--card:#FBF8F3;--ink:#4A4038;--mute:#8C8073;--line:#E3DACB;--sage:#7C9272;--sageT:#E3EADD;--clay:#B98468;--sand:#E9E0D0;--sh:0 6px 18px rgba(90,70,50,.10);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#23201C;--card:#2E2A25;--ink:#F0E7DA;--mute:#A99C8C;--line:#40392F;--sageT:#34402F;--clay:#D49E7E;--sand:#3A342B;--sh:0 6px 18px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#23201C;--card:#2E2A25;--ink:#F0E7DA;--mute:#A99C8C;--line:#40392F;--sageT:#34402F;--clay:#D49E7E;--sand:#3A342B;--sh:0 6px 18px rgba(0,0,0,.3);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.4 Nunito,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+input,textarea{-webkit-user-select:text;user-select:text;font:inherit;font-size:16px;color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+img{-webkit-user-drag:none}
+#app{max-width:640px;margin:0 auto;padding:18px 18px 110px}
+h1{font-size:28px;font-weight:800;margin:6px 0 0;letter-spacing:-.3px}
+h2{font-size:22px;font-weight:800;margin:14px 0 6px}
+h3{font-size:15px;font-weight:800;margin:20px 0 8px}
+.top p,.mut,.hint{color:var(--mute);margin:2px 0 14px}
+.search,.in{width:100%;padding:13px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);outline:none}
+.search:focus,.in:focus{border-color:var(--sage)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border-radius:22px;padding:10px 10px 12px;box-shadow:var(--sh)}
+.card b{padding:0 4px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card span{padding:0 4px;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pic{aspect-ratio:1;border-radius:16px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-bottom:6px}
+.pic img{width:88%;height:88%;object-fit:contain}
+.empty{text-align:center;padding:48px 20px;color:var(--mute)}
+.blob{width:72px;height:72px;margin:0 auto 12px;border-radius:50% 50% 46% 54%;background:var(--sageT);display:grid;place-items:center;font-size:28px;color:var(--sage)}
+.btn{padding:12px 18px;border-radius:999px;background:var(--sage);color:#fff;font-weight:800}
+.btn.alt{background:var(--sageT);color:var(--ink)}
+.btn.del{background:transparent;color:var(--clay);box-shadow:inset 0 0 0 2px var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);font-weight:700}
+.chip.on{background:var(--sage);color:#fff;box-shadow:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:20}
+nav button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:16px;color:var(--mute);font-size:12px;font-weight:800}
+nav button.on{color:var(--sage);background:var(--sageT)}
+nav svg{width:24px;height:24px}
+.stage{position:relative;aspect-ratio:400/340;border-radius:26px;background:var(--sand);overflow:hidden;box-shadow:var(--sh);touch-action:none}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.pi{position:absolute;height:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 2px rgba(60,40,20,.15))}
+.pi.sel{outline:2px dashed var(--sage);outline-offset:3px;border-radius:10px}
+.pi.lk{cursor:default}
+.ctl{background:var(--card);border-radius:20px;padding:14px;margin-top:12px;box-shadow:var(--sh)}
+.ctl label{display:flex;align-items:center;gap:12px;font-weight:800;margin-bottom:12px}
+input[type=range]{flex:1;accent-color:var(--sage)}
+.tray{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.tray button{flex:none;width:72px;height:72px;border-radius:18px;background:var(--card);box-shadow:var(--sh);padding:6px}
+.tray img{width:100%;height:100%;object-fit:contain}
+#sheet .scrim{position:fixed;inset:0;background:rgba(40,30,20,.42);z-index:30}
+#sheet .panel{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));z-index:31;max-width:640px;margin:0 auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.hero{aspect-ratio:1.3;border-radius:22px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-bottom:12px;overflow:hidden}
+.hero img{max-width:86%;max-height:92%;object-fit:contain}
+dl{margin:8px 0 16px;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
+.drop{display:grid;place-items:center;aspect-ratio:1.5;border-radius:24px;border:2.5px dashed var(--line);background:var(--card);color:var(--mute);font-weight:800;text-align:center;overflow:hidden;cursor:pointer}
+.drop img{width:100%;height:100%;object-fit:cover}
+.prev{aspect-ratio:1.5;border-radius:24px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-top:12px;font-weight:800;color:var(--mute)}
+.prev img{height:92%;max-width:90%;object-fit:contain}
+.f{display:block;margin:12px 0 0;font-weight:800}
+.f .in{margin-top:6px;font-weight:500}
+.cf{display:flex;gap:8px;margin-top:10px;background:var(--card);border-radius:18px;padding:8px;box-shadow:var(--sh)}
+.cc{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cf .in{padding:9px 12px;border-radius:12px;resize:none;font-weight:600;background:var(--bg)}
+.cc .in:first-child{font-weight:800}
+.cb{display:flex;flex-direction:column;gap:4px}
+.cb button{flex:1;width:38px;border-radius:12px;background:var(--sageT);font-weight:800;font-size:16px}
+.cb button:disabled{opacity:.35}
+.cb button[data-rmf]{color:var(--clay)}
+.note{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sageT);border-radius:18px;padding:10px 12px 10px 16px;margin-bottom:12px;font-weight:700}
+.note .row{flex:none;flex-wrap:nowrap}
+.note .btn{padding:8px 14px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<nav>
+<button data-tab="catalog"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><rect x="13" y="13" width="7" height="7" rx="2.2"/></svg>Catalog</button>
+<button data-tab="room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Room</button>
+<button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+<button data-tab="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Backup</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROOMS={cream:{n:'Cream loft',fl:'#E8D5B8',wl:'#F3E8D8',wr:'#EBDDC8',ac:'#C9A27F'},sage:{n:'Sage nook',fl:'#D9D2BC',wl:'#C9D4BF',wr:'#BBC9B0',ac:'#8FA286'},clay:{n:'Clay studio',fl:'#E2C9AE',wl:'#EBC9AF',wr:'#DDB296',ac:'#B8745A'}};
+let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false};
+/* storage (IndexedDB, guarded) */
+const DB=()=>new Promise((ok,no)=>{const r=indexedDB.open('keepsakes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function kvGet(k){try{const d=await DB();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})}catch(e){}}
+async function kvSet(k,v){try{const d=await DB();d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+const save=()=>{S.meta.changes++;kvSet('items',S.items);kvSet('rooms',{rid:S.rid,by:S.by});kvSet('meta',S.meta)};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const fileURL=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+/* image import: keeps PNG transparency, downsizes large files */
+async function prepArt(f){const im=await load(await fileURL(f)),r=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}
+/* room art */
+function roomSVG(R){return `<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMid slice"><polygon points="30,255 200,170 200,40 30,125" fill="${R.wl}"/><polygon points="200,170 370,255 370,125 200,40" fill="${R.wr}"/><polygon points="200,170 370,255 200,340 30,255" fill="${R.fl}"/><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"><path d="M30,255L200,170L370,255"/><path d="M200,170V40"/></g><polygon points="250,85 310,115 310,160 250,130" fill="#DCE9EC" stroke="#fff" stroke-width="4"/><path d="M280,100v45M250,107L310,137" stroke="#fff" stroke-width="2"/><polygon points="80,150 120,130 120,170 80,190" fill="${R.ac}" opacity=".5"/><polygon points="200,215 280,255 200,295 120,255" fill="${R.ac}" opacity=".35"/><polygon points="200,225 262,255 200,285 138,255" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`}
+/* views */
+const hay=i=>[i.name,...i.fields.flatMap(c=>[c.k,c.v])].join(' ').toLowerCase();
+function vGrid(){const t=S.q.toLowerCase().split(/\s+/).filter(Boolean),L=S.items.filter(i=>t.every(w=>hay(i).includes(w)));
+ if(!L.length)return `<div class="empty"><div class="blob">✦</div><p>${S.items.length?'Nothing matches that search. Try a different word.':'Your catalog is empty. Tap Add to make your first keepsake.'}</p></div>`;
+ return `<div class="grid">${L.map(i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" alt=""></div><b>${esc(i.name)}</b><span>${esc(i.fields[0]?i.fields[0].v:' ')}</span></button>`).join('')}</div>`}
+const vCat=()=>`<div class="top"><h1>Catalog</h1><p>${S.items.length} keepsake${S.items.length==1?'':'s'}</p></div>${banner()}<input id="q" class="search" type="search" placeholder="Search names, values, notes, custom fields" value="${esc(S.q)}"><div id="res">${vGrid()}</div>`;
+const ago=t=>{if(!t)return 'Never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'Today':d==1?'Yesterday':d+' days ago'};
+const banner=()=>S.items.length&&!S.hide&&(!S.meta.last||S.meta.changes>=3)?`<div class="note"><span>${S.meta.last?'You have changes that aren’t backed up.':'You haven’t saved a backup yet.'}</span><div class="row"><button class="btn" data-tab="backup">Back up</button><button class="btn alt" data-hide>Later</button></div></div>`:'';
+const vBackup=()=>`<div class="top"><h1>Backup</h1><p>Keep your keepsakes safe on your own phone.</p></div>
+<div class="ctl" style="margin-top:0"><dl style="margin:0"><dt>Keepsakes</dt><dd>${S.items.length}</dd><dt>Last backup</dt><dd>${ago(S.meta.last)}</dd><dt>Changes since</dt><dd>${S.meta.changes}</dd><dt>Protected storage</dt><dd>${{on:'On',off:'Not granted',na:'Not supported'}[S.persist]||'Checking'}</dd></dl></div>
+<div class="row" style="margin-top:14px"><button class="btn" data-export>Save backup file</button><label class="btn alt" style="cursor:pointer">Restore from file<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+<p class="mut" style="margin-top:14px">Saving a backup opens the share sheet. Choose Save to Files, ideally in iCloud Drive. Restoring adds everything in a backup file to what’s already here.</p>
+<p class="mut">Open Keepsakes the same way each time, ideally from the Home Screen icon. Safari and the installed app keep separate storage.</p>`;
+function vSheet(){const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').innerHTML='';return}
+ const row=(k,v)=>v?`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`:'';
+ $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
+const pst=p=>`left:${p.x}%;top:${p.y}%;width:${p.s*24}%;transform:translate(-50%,-92%) scaleX(${p.f?-1:1});z-index:${Math.round(p.y*10)+p.z}`;
+function pel(p){const i=S.items.find(x=>x.id==p.id);return i?`<img class="pi ${p.pid==S.sel?'sel':''} ${p.lock?'lk':''}" data-pid="${p.pid}" draggable="false" src="${i.art}" style="${pst(p)}" alt="">`:''}
+function vCtl(){const p=S.by[S.rid].find(q=>q.pid==S.sel);if(!p)return `<p class="hint">Tap an item in the room to resize, flip, or lock it in place.</p>`;
+ return `<div class="ctl"><label>Size<input type="range" id="sz" min=".4" max="2.5" step=".05" value="${p.s}"></label><div class="row"><button class="btn alt" data-act="flip">Flip</button><button class="btn alt" data-act="up">Forward</button><button class="btn alt" data-act="dn">Back</button><button class="btn alt" data-act="lock">${p.lock?'Unlock':'Set in place'}</button><button class="btn del" data-act="rm">Remove</button></div></div>`}
+const vRoom=()=>`<div class="top"><h1>Room</h1><p>Drag items to move them.</p></div><div class="chips">${Object.entries(ROOMS).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button></div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div><div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`;
+function vAdd(){const d=S.draft||(S.draft={name:'',fields:[{k:'Value',v:''},{k:'Category',v:''},{k:'Notes',v:''}],art:''});
+ return `<div class="top"><h1>${d.id?'Edit keepsake':'Add a keepsake'}</h1><p>Import your finished image. A PNG or WebP with a transparent background works best.</p></div>
+<label class="drop prev" style="margin-top:0;border:2.5px dashed var(--line)"><input type="file" id="file" accept="image/png,image/webp,image/*" hidden>${d.art?`<img src="${d.art}" alt="" style="object-fit:contain;width:auto;max-width:90%">`:'Choose an image'}</label>
+<label class="f">Name<input class="in" data-f="name" value="${esc(d.name)}" placeholder="Fuzzy wolf doll"></label>
+<h3>Details</h3><p class="mut" style="margin:-4px 0 4px">Reorder or remove anything. The top detail shows on the catalog card.</p>${d.fields.map((c,n)=>`<div class="cf"><div class="cc"><input class="in" data-ck="${n}" value="${esc(c.k)}" placeholder="Label"><textarea class="in" data-cv="${n}" rows="${c.v.length>38?3:1}" placeholder="Detail">${esc(c.v)}</textarea></div><div class="cb"><button data-mv="${n}:-1" ${n?'':'disabled'}>↑</button><button data-mv="${n}:1" ${n<d.fields.length-1?'':'disabled'}>↓</button><button data-rmf="${n}">×</button></div></div>`).join('')}
+<div class="row" style="margin-top:12px"><button class="btn alt" data-addf>Add a detail</button></div>
+<div class="row" style="margin-top:22px"><button class="btn" data-save>Save keepsake</button><button class="btn del" data-cancel>Cancel</button></div>`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));$('#app').innerHTML={catalog:vCat,room:vRoom,add:vAdd,backup:vBackup}[S.tab]();vSheet()}
+/* actions */
+function addToRoom(id){const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),id,x:44+Math.random()*12,y:70+Math.random()*6,s:1,f:false,z:0,lock:false};S.by[S.rid].push(p);S.sel=p.pid;save()}
+const mark=()=>document.querySelectorAll('.pi').forEach(e=>e.classList.toggle('sel',e.dataset.pid==S.sel));
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+ if('export' in D)return exportData();
+ if('hide' in D){S.hide=true;return render()}
+ if(D.tab){S.tab=D.tab;S.open=null;if(D.tab!='add'&&S.draft&&!S.draft.id&&!S.draft.name&&!S.draft.orig)S.draft=null;return render()}
+ if(D.open){S.open=D.open;S.cdel=null;return vSheet()}
+ if('close' in D){S.open=null;return vSheet()}
+ if(D.edit){const i=S.items.find(x=>x.id==D.edit);S.draft=JSON.parse(JSON.stringify(i));S.open=null;S.tab='add';return render()}
+ if(D.del){if(S.cdel!=D.del){S.cdel=D.del;return vSheet()}S.items=S.items.filter(i=>i.id!=D.del);for(const k in S.by)S.by[k]=S.by[k].filter(p=>p.id!=D.del);S.open=null;S.cdel=null;save();toast('Deleted');return render()}
+ if(D.place){addToRoom(D.place);S.open=null;S.tab='room';toast('Added to '+ROOMS[S.rid].n);return render()}
+ if(D.room){S.rid=D.room;S.sel=null;save();return render()}
+ if('snap' in D){S.snap=!S.snap;return render()}
+ if(D.add){addToRoom(D.add);return render()}
+ if(D.act){const L=S.by[S.rid],p=L.find(q=>q.pid==S.sel);if(!p)return;
+  if(D.act=='flip')p.f=!p.f;if(D.act=='up')p.z+=15;if(D.act=='dn')p.z-=15;if(D.act=='lock')p.lock=!p.lock;
+  if(D.act=='rm'){S.by[S.rid]=L.filter(q=>q!==p);S.sel=null}save();return render()}
+ if('addf' in D){S.draft.fields.push({k:'',v:''});return render()}
+ if(D.rmf){S.draft.fields.splice(+D.rmf,1);return render()}
+ if(D.mv){const[n,s]=D.mv.split(':').map(Number),F=S.draft.fields,m=n+s;if(m>=0&&m<F.length)[F[n],F[m]]=[F[m],F[n]];return render()}
+ if('cancel' in D){S.draft=null;S.tab='catalog';return render()}
+ if('save' in D){const d=S.draft;if(!d.art)return toast('Add an image first');if(!d.name.trim())return toast('Give it a name first');
+  const rec={id:d.id||Date.now().toString(36),name:d.name.trim(),fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),art:d.art};
+  const n=S.items.findIndex(i=>i.id==rec.id);if(n>-1)S.items[n]=rec;else S.items.unshift(rec);
+  S.draft=null;S.tab='catalog';save();toast('Saved');render()}});
+document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
+ if(t.id=='q'){S.q=t.value;$('#res').innerHTML=vGrid()}
+ else if(D.f)S.draft[D.f]=t.value;
+ else if(D.ck!==undefined)S.draft.fields[D.ck].k=t.value;
+ else if(D.cv!==undefined)S.draft.fields[D.cv].v=t.value;
+ else if(t.id=='sz'){const p=S.by[S.rid].find(q=>q.pid==S.sel),el=document.querySelector(`.pi[data-pid="${S.sel}"]`);if(p&&el){p.s=+t.value;el.style.width=p.s*24+'%'}}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id=='sz')save();
+ if(t.id=='imp'&&t.files[0]){await importData(t.files[0]);t.value=''}
+ if(t.id=='file'&&t.files[0]){try{S.draft.art=await prepArt(t.files[0])}catch(x){return toast('That image couldn’t be opened')}render()}});
+/* backup */
+async function exportData(){
+ const data=JSON.stringify({app:'keepsakes',v:1,saved:new Date().toISOString(),items:S.items,rooms:{rid:S.rid,by:S.by}}),name='keepsakes-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([data],name,{type:'application/json'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Keepsakes backup'});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+ }catch(e){if(e&&e.name=='AbortError')return;return toast('Couldn’t save the backup')}
+ S.meta={last:Date.now(),changes:0};kvSet('meta',S.meta);toast('Backup saved');render()}
+async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='keepsakes'||!Array.isArray(j.items))throw 0;let add=0;
+  for(const i of j.items){if(!i||!i.id||!i.art)continue;const rec={id:String(i.id),name:String(i.name||'Untitled'),art:i.art,fields:(Array.isArray(i.fields)?i.fields:[]).map(c=>({k:String(c.k),v:String(c.v)}))},n=S.items.findIndex(x=>x.id==rec.id);if(n>-1)S.items[n]=rec;else{S.items.push(rec);add++}}
+  const by=(j.rooms&&j.rooms.by)||{};for(const k in S.by){const cur=new Set(S.by[k].map(p=>p.pid));(by[k]||[]).forEach(p=>{if(p&&!cur.has(p.pid)&&S.items.some(i=>i.id==p.id))S.by[k].push(p)})}
+  save();toast(add+' new keepsake'+(add==1?'':'s')+' restored');render()}catch(e){toast('That doesn’t look like a Keepsakes backup')}}
+/* room dragging */
+let drag=null;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.pi');
+ if(!el){if(e.target.closest('#stage')&&S.sel){S.sel=null;mark();$('#ctl').innerHTML=vCtl()}return}
+ const p=S.by[S.rid].find(q=>q.pid==el.dataset.pid);if(!p)return;
+ if(S.sel!=p.pid){S.sel=p.pid;mark();$('#ctl').innerHTML=vCtl()}
+ if(p.lock)return;const r=$('#stage').getBoundingClientRect();
+ drag={p,el,r,dx:(e.clientX-r.left)/r.width*100-p.x,dy:(e.clientY-r.top)/r.height*100-p.y};try{el.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+document.addEventListener('pointermove',e=>{if(!drag)return;const{p,el,r}=drag;let x=(e.clientX-r.left)/r.width*100-drag.dx,y=(e.clientY-r.top)/r.height*100-drag.dy;
+ if(S.snap){x=Math.round(x/5)*5;y=Math.round(y/5)*5}
+ p.x=Math.max(0,Math.min(100,x));p.y=Math.max(10,Math.min(100,y));el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.zIndex=Math.round(p.y*10)+p.z});
+const end=()=>{if(drag){drag=null;save()}};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+/* home screen icon */
+(function(){const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#8FA286';x.fillRect(0,0,180,180);x.fillStyle='#F1ECE4';x.beginPath();x.arc(90,100,52,0,7);x.fill();
+ [[48,70,62,36,78,58],[132,70,118,36,102,58]].forEach(a=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[2],a[3]);x.lineTo(a[4],a[5]);x.fill()});
+ x.fillStyle='#4A4038';[72,108].forEach(v=>{x.beginPath();x.arc(v,98,6,0,7);x.fill()});x.fillStyle='#C9916F';x.beginPath();x.arc(90,118,6,0,7);x.fill();
+ const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)})();
+/* boot */
+(async()=>{const it=await kvGet('items'),rm=await kvGet('rooms'),mt=await kvGet('meta');if(mt)S.meta=mt;try{if(navigator.storage&&navigator.storage.persist){const ok=(await navigator.storage.persisted())||(await navigator.storage.persist());S.persist=ok?'on':'off'}else S.persist='na'}catch(e){S.persist='na'}if(Array.isArray(it))S.items=it.map(({orig,value,cat,notes,custom,...r})=>r.fields?r:{...r,fields:[['Value',value],['Category',cat],['Notes',notes]].filter(a=>a[1]).map(a=>({k:a[0],v:a[1]})).concat(custom||[])});if(rm&&rm.by){S.by=Object.assign(S.by,rm.by);S.rid=ROOMS[rm.rid]?rm.rid:'cream'}render()})();
+</script>
+</body>
+</html>
