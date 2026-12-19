@@ -28,13 +28,13 @@ h3{font-size:15px;font-weight:800;margin:20px 0 8px}
 .top p,.mut,.hint{color:var(--mute);margin:2px 0 14px}
 .search,.in{width:100%;padding:13px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);outline:none}
 .search:focus,.in:focus{border-color:var(--sage)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
-@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
-.card{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border-radius:22px;padding:10px 10px 12px;box-shadow:var(--sh)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border-radius:22px;padding:10px 10px 12px;box-shadow:var(--sh)}
 .card b{padding:0 4px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card span{padding:0 4px;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pic{aspect-ratio:1;border-radius:16px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-bottom:6px}
-.pic img{width:88%;height:88%;object-fit:contain}
+.pic{position:relative;overflow:hidden;aspect-ratio:1;border-radius:16px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));margin-bottom:6px}
+.pic img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
 .empty{text-align:center;padding:48px 20px;color:var(--mute)}
 .blob{width:72px;height:72px;margin:0 auto 12px;border-radius:50% 50% 46% 54%;background:var(--sageT);display:grid;place-items:center;font-size:28px;color:var(--sage)}
 .btn{padding:12px 18px;border-radius:999px;background:var(--sage);color:#fff;font-weight:800}
@@ -63,9 +63,11 @@ input[type=range]{flex:1;accent-color:var(--sage)}
 #sheet .scrim{position:fixed;inset:0;background:rgba(40,30,20,.42);z-index:30}
 #sheet .panel{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));z-index:31;max-width:640px;margin:0 auto;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
-.hero{aspect-ratio:1.3;border-radius:22px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-bottom:12px;overflow:hidden}
-.hero img{max-width:86%;max-height:92%;object-fit:contain}
+.grab{position:relative;touch-action:none;width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.grab::after{content:"";position:absolute;inset:-16px -70px}
+.x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;background:var(--card);box-shadow:var(--sh);font-size:22px;font-weight:800;line-height:1;z-index:2}
+.hero{position:relative;aspect-ratio:1.3;border-radius:22px;background:radial-gradient(circle at 50% 40%,var(--sand),var(--sageT));display:grid;place-items:center;margin-bottom:12px;overflow:hidden}
+.hero img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain}
 dl{margin:8px 0 16px;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
 dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
 .drop{display:grid;place-items:center;aspect-ratio:1.5;border-radius:24px;border:2.5px dashed var(--line);background:var(--card);color:var(--mute);font-weight:800;text-align:center;overflow:hidden;cursor:pointer}
@@ -131,7 +133,7 @@ const vBackup=()=>`<div class="top"><h1>Backup</h1><p>Keep your keepsakes safe o
 <p class="mut">Open Keepsakes the same way each time, ideally from the Home Screen icon. Safari and the installed app keep separate storage.</p>`;
 function vSheet(){const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').innerHTML='';return}
  const row=(k,v)=>v?`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`:'';
- $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
+ $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
 const pst=p=>`left:${p.x}%;top:${p.y}%;width:${p.s*24}%;transform:translate(-50%,-92%) scaleX(${p.f?-1:1});z-index:${Math.round(p.y*10)+p.z}`;
 function pel(p){const i=S.items.find(x=>x.id==p.id);return i?`<img class="pi ${p.pid==S.sel?'sel':''} ${p.lock?'lk':''}" data-pid="${p.pid}" draggable="false" src="${i.art}" style="${pst(p)}" alt="">`:''}
 function vCtl(){const p=S.by[S.rid].find(q=>q.pid==S.sel);if(!p)return `<p class="hint">Tap an item in the room to resize, flip, or lock it in place.</p>`;
@@ -148,7 +150,7 @@ function render(){document.querySelectorAll('nav button').forEach(b=>b.classList
 /* actions */
 function addToRoom(id){const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),id,x:44+Math.random()*12,y:70+Math.random()*6,s:1,f:false,z:0,lock:false};S.by[S.rid].push(p);S.sel=p.pid;save()}
 const mark=()=>document.querySelectorAll('.pi').forEach(e=>e.classList.toggle('sel',e.dataset.pid==S.sel));
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('button,.scrim');if(!t)return;const D=t.dataset;
  if('export' in D)return exportData();
  if('hide' in D){S.hide=true;return render()}
  if(D.tab){S.tab=D.tab;S.open=null;if(D.tab!='add'&&S.draft&&!S.draft.id&&!S.draft.name&&!S.draft.orig)S.draft=null;return render()}
@@ -193,6 +195,11 @@ async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='k
   for(const i of j.items){if(!i||!i.id||!i.art)continue;const rec={id:String(i.id),name:String(i.name||'Untitled'),art:i.art,fields:(Array.isArray(i.fields)?i.fields:[]).map(c=>({k:String(c.k),v:String(c.v)}))},n=S.items.findIndex(x=>x.id==rec.id);if(n>-1)S.items[n]=rec;else{S.items.push(rec);add++}}
   const by=(j.rooms&&j.rooms.by)||{};for(const k in S.by){const cur=new Set(S.by[k].map(p=>p.pid));(by[k]||[]).forEach(p=>{if(p&&!cur.has(p.pid)&&S.items.some(i=>i.id==p.id))S.by[k].push(p)})}
   save();toast(add+' new keepsake'+(add==1?'':'s')+' restored');render()}catch(e){toast('That doesn’t look like a Keepsakes backup')}}
+/* swipe down on the sheet handle to close */
+let sw=null;
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('.grab');if(g){sw={y:e.clientY,p:g.parentNode,d:0};try{g.setPointerCapture(e.pointerId)}catch(x){}}});
+document.addEventListener('pointermove',e=>{if(sw){sw.d=Math.max(0,e.clientY-sw.y);sw.p.style.transform='translateY('+sw.d+'px)'}});
+document.addEventListener('pointerup',()=>{if(sw){const d=sw.d;sw.p.style.transform='';sw=null;if(d>80){S.open=null;vSheet()}}});
 /* room dragging */
 let drag=null;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.pi');
