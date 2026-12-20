@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Keepsakes</title>
-<meta name="claude:search" content="Keepsakes is a cozy personal app for cataloging real-world items as cute digital twins. Import your cartoon item images, add details, give each item a rarity badge, search your catalog, and arrange items in isometric rooms. A settings menu changes the theme, catalog, room and rarities. Soft earth-tone look, like a collectible toy shelf or a pocket dollhouse.">
+<meta name="claude:search" content="Keepsakes is a cozy personal app for cataloging real-world items as cute digital twins. Import your cartoon item images, add details, give each item a rarity badge, search your catalog, and arrange items in isometric rooms. A settings menu changes the theme, rarities, online copy and view-only sharing. Soft earth-tone look, like a collectible toy shelf or a pocket dollhouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -146,6 +146,9 @@ dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
 .il button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border-radius:18px;padding:8px 14px 8px 8px;box-shadow:var(--sh)}
 .il img{flex:none;width:54px;height:54px;object-fit:contain;border-radius:12px;background:var(--sageT);padding:4px}
 .il div{flex:1;min-width:0}.il b,.il small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.il b{font-weight:800}.il small{color:var(--mute);font-size:13px}
+body.view nav [data-tab=add],body.view nav [data-tab=backup],body.view nav [data-tab=settings],body.view.noroom nav{display:none}
+body.view .stage,body.view .pi{touch-action:auto}body.view .pi{cursor:pointer}
+a.pill{display:inline-block}
 button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -162,15 +165,17 @@ button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 <button data-tab="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Backup</button>
 <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.8"/><circle cx="9" cy="17" r="2.8"/></svg>Settings</button>
 </nav>
+<script src="config.js"></script>
 <script>
+const VIEW=/[?&]view\b/.test(location.search);if(VIEW)document.body.classList.add('view');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROOMS={cream:{n:'Cream loft',fl:'#E8D5B8',wl:'#F3E8D8',wr:'#EBDDC8',ac:'#C9A27F'},sage:{n:'Sage nook',fl:'#D9D2BC',wl:'#C9D4BF',wr:'#BBC9B0',ac:'#8FA286'},clay:{n:'Clay studio',fl:'#E2C9AE',wl:'#EBC9AF',wr:'#DDB296',ac:'#B8745A'}};
 let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false,cv:'items',folders:[],fid:null,fd:null,sub:'',err:'',cfg:null,imp:null,undo:null};
-const VER='1.3';
+const VER='2.0';
 /* settings and rarities */
 const RAR0=[['common','Common','circle','#9A9A9A'],['uncommon','Uncommon','circle','#4FA35B'],['rare','Rare','circle','#8E5BC0'],['super','Super rare','diamond','#3E8FD0'],['hyper','Hyper rare','star','#EDB51C'],['legendary','Legendary','crown','#E5772E'],['unique','One of a kind','heart','#DB4A66']].map(a=>({id:a[0],n:a[1],s:a[2],c:a[3]}));
-const CFG0=()=>({theme:'auto',accent:'sage',cols:'auto',start:'catalog',sort:'manual',line:'first',badge:true,snap:false,pad:true,remind:'3',rar:RAR0.map(r=>({...r}))});
+const CFG0=()=>({theme:'auto',accent:'sage',cols:'auto',start:'catalog',sort:'manual',line:'first',badge:true,snap:false,pad:true,remind:'3',share:{on:false,rooms:true,name:'',hide:['value','notes']},rar:RAR0.map(r=>({...r}))});
 const SHAPES={circle:['Circle','<circle cx="12" cy="12" r="9"/>'],square:['Square','<rect x="3.5" y="3.5" width="17" height="17" rx="3"/>'],diamond:['Diamond','<path d="M12 2l10 10-10 10L2 12z"/>'],triangle:['Triangle','<path d="M12 3l10 18H2z"/>'],hexagon:['Hexagon','<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/>'],star:['Star','<path d="M12 1.8l3.2 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.4 3.4 1.3-7.1-5.2-5 7.1-1z"/>'],heart:['Heart','<path d="M12 21.5C5 16 2 12.4 2 8.5 2 5.4 4.4 3 7.3 3c1.9 0 3.7 1 4.7 2.8C13 4 14.800 3 16.700 3 19.600 3 22 5.400 22 8.500c0 3.900-3 7.500-10 13z"/>'],crown:['Crown','<path d="M3.500 20h17L22.500 7l-6 4.500L12 3.500 7.500 11.500 1.500 7z"/>']};
 S.cfg=CFG0();
 const ric=(r,cls='ri')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="${r.c}" aria-hidden="true">${(SHAPES[r.s]||SHAPES.circle)[1]}</svg>`;
@@ -179,7 +184,7 @@ const badge=i=>{const r=S.cfg.badge&&rOf(i);return r?`<span class="bdg" role="im
 /* accept only known setting values, whether loaded from storage or a backup file */
 const OPT={theme:{auto:'Match phone',light:'Light',dark:'Dark'},accent:{sage:'Sage',clay:'Clay',ocean:'Ocean',plum:'Plum'},cols:{auto:'Auto',2:'2',3:'3',4:'4'},start:{catalog:'Catalog',room:'Room'},sort:{manual:'My order',name:'Name',rarity:'Rarest first',newest:'Newest'},line:{first:'Top detail',rarity:'Rarity',none:'Nothing'},remind:{3:'3 changes',10:'10 changes',25:'25 changes',off:'Never'}};
 const cleanRar=L=>(Array.isArray(L)?L:[]).filter(r=>r&&/^[\w-]+$/.test(r.id)).map(r=>({id:String(r.id),n:String(r.n||''),s:Object.hasOwn(SHAPES,r.s)?r.s:'circle',c:/^#[0-9a-f]{6}$/i.test(r.c)?r.c:'#9A9A9A'}));
-function cleanCfg(c){const o=CFG0();if(!c||typeof c!='object')return o;for(const k in OPT)if(Object.hasOwn(OPT[k],c[k]))o[k]=String(c[k]);['badge','snap','pad'].forEach(k=>{if(typeof c[k]=='boolean')o[k]=c[k]});if(Array.isArray(c.rar))o.rar=cleanRar(c.rar);return o}
+function cleanCfg(c){const o=CFG0();if(!c||typeof c!='object')return o;for(const k in OPT)if(Object.hasOwn(OPT[k],c[k]))o[k]=String(c[k]);['badge','snap','pad'].forEach(k=>{if(typeof c[k]=='boolean')o[k]=c[k]});const h=c.share;if(h&&typeof h=='object')o.share={on:h.on===true,rooms:h.rooms!==false,name:String(h.name||'').slice(0,40),hide:Array.isArray(h.hide)?h.hide.map(String).filter(Boolean):o.share.hide};if(Array.isArray(c.rar))o.rar=cleanRar(c.rar);return o}
 const hostTheme=document.documentElement.getAttribute('data-theme');
 function applyCfg(){const e=document.documentElement,c=S.cfg;if(c.theme!='auto')e.setAttribute('data-theme',c.theme);else if(applyCfg.was){if(hostTheme)e.setAttribute('data-theme',hostTheme);else e.removeAttribute('data-theme')}applyCfg.was=c.theme!='auto';e.setAttribute('data-accent',c.accent);if(c.cols=='auto')e.style.removeProperty('--cols');else e.style.setProperty('--cols',c.cols);S.snap=c.snap;$('meta[name=theme-color]').content=getComputedStyle(e).getPropertyValue('--bg').trim()}
 /* storage (IndexedDB, guarded) */
@@ -188,10 +193,10 @@ const NOSAVE='Not saved. Your phone’s storage may be full.';
 /* each image has its own record, so small edits don’t rewrite every picture */
 const artOn=new Map();
 async function loadAll(){const d=await DB();return new Promise((ok,no)=>{const o={},t=d.transaction('kv'),st=t.objectStore('kv');
- ['items','rooms','meta','folders','cfg'].forEach(k=>{const q=st.get(k);q.onsuccess=()=>{o[k]=q.result;
+ ['items','rooms','meta','folders','cfg','online'].forEach(k=>{const q=st.get(k);q.onsuccess=()=>{o[k]=q.result;
   if(k=='items'&&Array.isArray(o.items))o.items.forEach(i=>{if(i.art)return;const a=st.get('art:'+i.id);a.onsuccess=()=>{i.art=a.result||'';artOn.set(i.id,i.art)}})}});
  t.oncomplete=()=>{d.close();ok(o)};t.onerror=t.onabort=()=>no(t.error)})}
-async function write(parts){if(S.err=='load')return false;
+async function write(parts){if(VIEW)return true;if(S.err=='load')return false;
  try{const d=await DB();const done=[];await new Promise((ok,no)=>{const t=d.transaction('kv','readwrite'),st=t.objectStore('kv');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error);
   if(parts.includes('items')){st.put(S.items.map(({art,...r})=>r),'items');const ids=new Set(S.items.map(i=>i.id));
    S.items.forEach(i=>{if(artOn.get(i.id)!==i.art){st.put(i.art,'art:'+i.id);done.push([i.id,i.art])}});
@@ -203,7 +208,7 @@ async function write(parts){if(S.err=='load')return false;
   d.close();done.forEach(([i,a])=>a===undefined?artOn.delete(i):artOn.set(i,a));S.err='';return true}catch(e){S.err='save';return false}}
 /* writes run one after another; a failure is always shown */
 let wq=Promise.resolve();
-function save(parts='items rooms folders',msg='',count=true){if(count)S.meta.changes++;const had=S.err;wq=wq.then(()=>write(parts)).then(ok=>{if(!ok)toast(NOSAVE);else if(msg)toast(msg);if(S.err!=had&&S.tab=='catalog'&&!S.fd&&!rd)render();return ok});return wq}
+function save(parts='items rooms folders',msg='',count=true){if(count)S.meta.changes++;const had=S.err;wq=wq.then(()=>write(parts)).then(ok=>{if(!ok)toast(NOSAVE);else{if(msg)toast(msg);if(parts)queueSync()}if(S.err!=had&&S.tab=='catalog'&&!S.fd&&!rd)render();return ok});return wq}
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 const fileURL=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
@@ -216,22 +221,23 @@ const hay=i=>[i.name,(rOf(i)||{}).n||'',...i.fields.flatMap(c=>[c.k,c.v])].join(
 const rank=i=>S.cfg.rar.findIndex(r=>r.id==i.rar);
 const SORT={name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}),rarity:(a,b)=>rank(b)-rank(a),newest:(a,b)=>parseInt(b.id,36)-parseInt(a.id,36)};
 const sub=i=>{const l=S.cfg.line,r=rOf(i);return l=='none'?'':`<span>${esc(l=='rarity'?(r?r.n:' '):(i.fields[0]?i.fields[0].v:' '))}</span>`};
-const canOrd=()=>S.cfg.sort=='manual'&&!S.q.trim();
+const canOrd=()=>!VIEW&&S.cfg.sort=='manual'&&!S.q.trim();
 function vGrid(){const t=S.q.toLowerCase().split(/\s+/).filter(Boolean),L=S.items.filter(i=>t.every(w=>hay(i).includes(w)));if(SORT[S.cfg.sort])L.sort(SORT[S.cfg.sort]);
- if(!L.length)return `<div class="empty"><div class="blob">✦</div><p>${S.items.length?'Nothing matches that search. Try a different word.':'Your catalog is empty. Tap Add to make your first keepsake.'}</p></div>`;
+ if(!L.length)return `<div class="empty"><div class="blob">✦</div><p>${S.items.length?'Nothing matches that search. Try a different word.':VIEW?'Nothing here yet.':'Your catalog is empty. Tap Add to make your first keepsake.'}</p></div>`;
  return `<div class="grid" ${canOrd()?'data-ordc="items"':''}>${L.map(iCard).join('')}</div>`}
-const vCat=()=>`<div class="top"><h1>Catalog</h1><p>${S.items.length} keepsake${S.items.length==1?'':'s'}</p></div>${banner()}<div class="chips"><button class="chip ${S.cv=='items'?'on':''}" data-seg="items">Items</button><button class="chip ${S.cv=='folders'?'on':''}" data-seg="folders">Folders</button></div>${S.cv=='folders'?vFolders():`<input id="q" class="search" type="search" placeholder="Search names, rarities, details" value="${esc(S.q)}">${S.items.length>1?`<p class="mut" style="margin:8px 4px 0;font-size:13px">${S.cfg.sort=='manual'?'Hold an item, then drag to reorder.':'Sorted by '+{name:'name',rarity:'rarity',newest:'newest'}[S.cfg.sort]+'. Change this in Settings.'}</p>`:''}<div id="res">${vGrid()}</div>`}`;
+const vMsg=()=>`<div class="empty" style="padding-top:30vh"><div class="blob">✦</div><p>${{none:'This collection isn’t being shared right now.',err:'This collection couldn’t be loaded. Check your connection and try again.'}[S.vst]||'Opening the collection…'}</p>${S.vst=='err'?'<button class="btn" data-vretry>Try again</button>':''}</div>`;
+const vCat=()=>VIEW&&S.vst!='ok'?vMsg():`<div class="top"><h1>${VIEW?esc(S.cfg.share.name||'Keepsakes'):'Catalog'}</h1><p>${S.items.length} keepsake${S.items.length==1?'':'s'}</p></div>${banner()}<div class="chips"><button class="chip ${S.cv=='items'?'on':''}" data-seg="items">Items</button><button class="chip ${S.cv=='folders'?'on':''}" data-seg="folders">Folders</button></div>${S.cv=='folders'?vFolders():`<input id="q" class="search" type="search" placeholder="Search names, rarities, details" value="${esc(S.q)}">${S.items.length>1&&!VIEW?`<p class="mut" style="margin:8px 4px 0;font-size:13px">${S.cfg.sort=='manual'?'Hold an item, then drag to reorder.':'Sorted by '+{name:'name',rarity:'rarity',newest:'newest'}[S.cfg.sort]+'. Change this in Settings.'}</p>`:''}<div id="res">${vGrid()}</div>`}`;
 /* folders */
 const norm=s=>String(s||'').trim().toLowerCase();
 const auto=(f,i)=>f.rule&&norm(f.rule.k)&&(rOf(i)?[...i.fields,{k:'Rarity',v:rOf(i).n}]:i.fields).some(c=>norm(c.k)==norm(f.rule.k)&&(!norm(f.rule.v)||norm(c.v)==norm(f.rule.v)));
 const fItems=f=>{const o=f.order||[];return S.items.filter(i=>f.items.includes(i.id)||auto(f,i)).sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return(x<0?1e6:x)-(y<0?1e6:y)})};
 const FL=()=>S.tab=='catalog'&&S.fd?S.fd.fields:S.draft.fields;
 const cnt=n=>n+' item'+(n==1?'':'s');
-const iCard=i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" alt="">${badge(i)}</div><b>${esc(i.name)}</b>${sub(i)}</button>`;
-const fpic=f=>f.img?`<img src="${f.img}" alt="">`:`<svg class="ph" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>`;
-const vFolders=()=>`<div class="row" style="margin:6px 0 0"><button class="btn" data-fnew>New folder</button></div>`+(S.folders.length?`<div class="grid">${S.folders.map(f=>`<button class="card" data-fopen="${f.id}"><div class="pic">${fpic(f)}</div><b>${esc(f.name)}</b><span>${cnt(fItems(f).length)}${f.rule?' (auto)':''}</span></button>`).join('')}</div>`:`<div class="empty"><div class="blob">✦</div><p>No folders yet. Make one to group your keepsakes.</p></div>`);
+const iCard=i=>`<button class="card" data-open="${i.id}"><div class="pic"><img src="${i.art}" data-a="item:${i.id}" alt="">${badge(i)}</div><b>${esc(i.name)}</b>${sub(i)}</button>`;
+const fpic=f=>f.img?`<img src="${f.img}" data-a="folder:${f.id}" alt="">`:`<svg class="ph" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>`;
+const vFolders=()=>(VIEW?'':`<div class="row" style="margin:6px 0 0"><button class="btn" data-fnew>New folder</button></div>`)+(S.folders.length?`<div class="grid">${S.folders.map(f=>`<button class="card" data-fopen="${f.id}"><div class="pic">${fpic(f)}</div><b>${esc(f.name)}</b><span>${cnt(fItems(f).length)}${f.rule?' (auto)':''}</span></button>`).join('')}</div>`:`<div class="empty"><div class="blob">✦</div><p>No folders yet.${VIEW?'':' Make one to group your keepsakes.'}</p></div>`);
 function vFolder(){const f=S.folders.find(x=>x.id==S.fid);if(!f){S.fid=null;return vCat()}const L=fItems(f);
- return `<button class="chip" data-fback>‹ Folders</button><div class="fh"><div class="pic fp">${fpic(f)}</div><div><h2 style="margin:0">${esc(f.name)}</h2><p class="mut" style="margin:2px 0 0">${cnt(L.length)}${f.rule?'. Auto: '+esc(f.rule.k)+(f.rule.v?' = '+esc(f.rule.v):''):''}</p></div></div>${f.fields.length?`<div class="ctl" style="margin-top:0"><dl style="margin:0">${f.fields.map(c=>`<dt>${esc(c.k)}</dt><dd>${esc(c.v)}</dd>`).join('')}</dl></div>`:''}<div class="row" style="margin:12px 0"><button class="btn alt" data-fedit="${f.id}">Edit folder and items</button></div>${L.length?`<div class="grid" data-ordc="folder">${L.map(iCard).join('')}</div>`:`<div class="empty"><p>This folder is empty. Edit it to pick items or set an auto-add rule.</p></div>`}`}
+ return `<button class="chip" data-fback>‹ Folders</button><div class="fh"><div class="pic fp">${fpic(f)}</div><div><h2 style="margin:0">${esc(f.name)}</h2><p class="mut" style="margin:2px 0 0">${cnt(L.length)}${f.rule?'. Auto: '+esc(f.rule.k)+(f.rule.v?' = '+esc(f.rule.v):''):''}</p></div></div>${f.fields.length?`<div class="ctl" style="margin-top:0"><dl style="margin:0">${f.fields.map(c=>`<dt>${esc(c.k)}</dt><dd>${esc(c.v)}</dd>`).join('')}</dl></div>`:''}${VIEW?'':`<div class="row" style="margin:12px 0"><button class="btn alt" data-fedit="${f.id}">Edit folder and items</button></div>`}${L.length?`<div class="grid" ${VIEW?'':'data-ordc="folder"'}>${L.map(iCard).join('')}</div>`:`<div class="empty"><p>This folder is empty.${VIEW?'':' Edit it to pick items or set an auto-add rule.'}</p></div>`}`}
 const mcT=()=>{if(!norm(S.fd.rule.k))return '';const n=S.items.filter(i=>auto(S.fd,i)).length;return 'Matches '+cnt(n)+' right now.'};
 const vPick=()=>S.items.length?`<div class="grid">${S.items.map(i=>{const a=auto(S.fd,i),on=S.fd.items.includes(i.id);return `<button class="card ${on||a?'sel':''}" data-pick="${i.id}"><div class="pic"><img src="${i.art}" alt="">${badge(i)}</div><b>${esc(i.name)}</b><span>${a?'Added by rule':on?'Added':'Tap to add'}</span></button>`}).join('')}</div>`:'<p class="mut">Add keepsakes first.</p>';
 const fedit=F=>`<p class="mut" style="margin:-4px 0 4px">Reorder or remove anything.</p>${F.map((c,n)=>`<div class="cf"><div class="cc"><input class="in" data-ck="${n}" value="${esc(c.k)}" placeholder="Label"><textarea class="in" data-cv="${n}" rows="${c.v.length>38?3:1}" placeholder="Detail">${esc(c.v)}</textarea></div><div class="cb"><button data-mv="${n}:-1" ${n?'':'disabled'}>↑</button><button data-mv="${n}:1" ${n<F.length-1?'':'disabled'}>↓</button><button data-rmf="${n}">×</button></div></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn alt" data-addf>Add a detail</button></div>`;
@@ -244,7 +250,8 @@ function vFEdit(){const d=S.fd;return `<button class="chip" data-fcancel>‹ Bac
 <h3>Pick items by hand</h3><div id="pk">${vPick()}</div>
 <div class="row" style="margin-top:22px"><button class="btn" data-fsave>Save folder</button><button class="btn del" data-fcancel>Cancel</button>${d.id?`<button class="btn del" data-fdel="${d.id}">${S.cdel==d.id?'Tap again to delete':'Delete folder'}</button>`:''}</div>${d.id?'<p class="mut" style="margin-top:10px">Deleting a folder keeps its items.</p>':''}`}
 const ago=t=>{if(!t)return 'Never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'Today':d==1?'Yesterday':d+' days ago'};
-const banner=()=>{if(S.err)return `<div class="note"><span>${S.err=='load'?'Your saved keepsakes couldn’t be opened. Close the app and open it again.':'Your latest changes aren’t saved on this phone. Storage may be full. Save a backup file now.'}</span>${S.err=='load'?'':'<div class="row"><button class="btn" data-tab="backup">Back up</button></div>'}</div>`;
+const banner=()=>{if(VIEW)return '';if(S.err)return `<div class="note"><span>${S.err=='load'?'Your saved keepsakes couldn’t be opened. Close the app and open it again.':'Your latest changes aren’t saved on this phone. Storage may be full. Save a backup file now.'}</span>${S.err=='load'?'':'<div class="row"><button class="btn" data-tab="backup">Back up</button></div>'}</div>`;
+ if(CL.sess&&CL.st=='auth')return '<div class="note"><span>Sign in again to keep your online copy up to date.</span><div class="row"><button class="btn" data-tab="settings">Sign in</button></div></div>';
  const n=S.cfg.remind;return S.items.length&&!S.hide&&n!='off'&&S.meta.changes>=(S.meta.last?+n:1)?`<div class="note"><span>${S.meta.last?'You have changes that aren’t backed up.':'You haven’t saved a backup yet.'}</span><div class="row"><button class="btn" data-tab="backup">Back up</button><button class="btn alt" data-hide>Later</button></div></div>`:''};
 const vBackup=()=>`<div class="top"><h1>Backup</h1><p>Keep your keepsakes safe on your own phone.</p></div>
 <div class="ctl" style="margin-top:0"><dl style="margin:0"><dt>Keepsakes</dt><dd>${S.items.length}</dd><dt>Last backup</dt><dd>${ago(S.meta.last)}</dd><dt>Changes since</dt><dd>${S.meta.changes}</dd><dt>Protected storage</dt><dd>${{on:'On',off:'Not granted',na:'Not supported'}[S.persist]||'Checking'}</dd></dl></div>
@@ -260,21 +267,21 @@ function impList(){const t=S.imp.q.toLowerCase().split(/\s+/).filter(Boolean),L=
 const vImp=()=>`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><h2>Copy from a keepsake</h2><p class="mut" style="margin:0 0 10px">Choose what to copy, then tap a keepsake. Whatever you copy replaces what’s in the form.</p><div class="chips wrap" id="ip">${impParts()}</div><input id="iq" class="search" type="search" aria-label="Search keepsakes" placeholder="Search keepsakes"><div class="il" id="ilist">${impList()}</div></div>`;
 function vSheet(){if(S.imp&&S.draft){$('#sheet').innerHTML=vImp();return}const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').innerHTML='';return}
  const row=(k,v)=>v?`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`:'';
- $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${rOf(i)?`<dt>Rarity</dt><dd>${ric(rOf(i))} ${esc(rOf(i).n)}</dd>`:''}${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
+ $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><div class="hero"><img src="${i.art}" data-a="item:${i.id}" alt=""></div><h2>${esc(i.name)}</h2><dl>${rOf(i)?`<dt>Rarity</dt><dd>${ric(rOf(i))} ${esc(rOf(i).n)}</dd>`:''}${i.fields.map(c=>row(c.k,c.v)).join('')}</dl>${!VIEW&&i.hid?'<p class="mut">Hidden from visitors.</p>':''}${VIEW?'':`<div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div>`}</div>`}
 const zi=p=>Math.max(1,Math.round(p.y*10)+p.z);
 const pst=p=>`left:${p.x}%;top:${p.y}%;width:${p.s*24}%;transform:translate(-50%,-92%) scaleX(${p.f?-1:1});z-index:${zi(p)}`;
-function pel(p){const i=S.items.find(x=>x.id==p.id);return i?`<img class="pi ${p.pid==S.sel?'sel':''} ${p.lock?'lk':''}" data-pid="${p.pid}" draggable="false" src="${i.art}" style="${pst(p)}" alt="">`:''}
+function pel(p){const i=S.items.find(x=>x.id==p.id);return i?`<img class="pi ${p.pid==S.sel?'sel':''} ${p.lock?'lk':''}" data-pid="${p.pid}" draggable="false" data-a="item:${i.id}" src="${i.art}" style="${pst(p)}" alt="">`:''}
 const AR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7l7 10H5z"/></svg>';
 function vCtl(){if(!S.cfg.pad&&!S.sel)return '';const L=S.by[S.rid],p=L.find(q=>q.pid==S.sel),d=p?'':'disabled',it=p&&S.items.find(i=>i.id==p.id),c=L.length>1?'':'disabled';
  const acts=`<div class="row" style="justify-content:center"><button class="pill" data-act="dn" ${d}>Send back</button><button class="pill" data-act="up" ${d}>Bring front</button><button class="pill del" data-act="rm" ${d}>Remove</button></div>`;
  if(!S.cfg.pad)return `<div class="pad"><div class="sh"><span class="nm">${esc(it?it.name:'')}</span></div><div class="row" style="justify-content:center;margin-bottom:8px"><button class="pill" data-act="flip" ${d}>Flip</button><button class="pill" data-act="lock" ${d}>${p&&p.lock?'Unlock':'Lock'}</button></div>${acts}</div>`;
  return `<div class="pad"><div class="sh"><button class="pill" data-cyc="-1" ${c}>‹ Prev</button><span class="nm">${it?esc(it.name):'Nothing selected'}</span><button class="pill" data-cyc="1" ${c}>Next ›</button></div><div class="pm"><div class="dpad"><button class="u" data-nudge="0,-1" ${d}>${AR}</button><button class="l" data-nudge="-1,0" ${d}>${AR}</button><span class="c"></span><button class="r" data-nudge="1,0" ${d}>${AR}</button><button class="d" data-nudge="0,1" ${d}>${AR}</button></div><div class="abxy"><button class="rb t" data-size="1" ${d}>+</button><button class="rb l" data-act="flip" ${d}>Flip</button><button class="rb r" data-act="lock" ${d}>${p&&p.lock?'Unlock':'Lock'}</button><button class="rb b" data-size="-1" ${d}>−</button></div></div>${acts}<p class="hint" style="text-align:center;margin:10px 0 0;font-size:13px">Tap an item to select it. Hold the arrows or + and − to keep going.</p></div>`}
-const vRoom=()=>`<div class="top"><h1>Room</h1><p>Drag to move, pinch to resize.</p></div><div class="chips">${Object.entries(ROOMS).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button></div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div><div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`;
+const vRoom=()=>`<div class="top"><h1>Room</h1><p>${VIEW?'Tap something to see what it is.':'Drag to move, pinch to resize.'}</p></div><div class="chips">${Object.entries(ROOMS).filter(([k])=>!VIEW||S.by[k].length).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}${VIEW?'':`<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button>`}</div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div>${VIEW?'':`<div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`}`;
 function vAdd(){const d=S.draft||(S.draft={name:'',fields:[{k:'Value',v:''},{k:'Category',v:''},{k:'Notes',v:''}],art:''});
  return `<div class="top"><h1>${d.id?'Edit keepsake':'Add a keepsake'}</h1><p>Import your finished image. A PNG or WebP with a transparent background works best.</p></div><div class="row" style="margin:0 0 14px"><button class="btn alt" data-imp>Copy from a keepsake</button>${S.undo?'<button class="btn del" data-iundo>Undo copy</button>':''}</div>
 <label class="drop prev" style="margin-top:0;border:2.5px dashed var(--line)"><input type="file" id="file" accept="image/png,image/webp,image/*" hidden>${d.art?`<img src="${d.art}" alt="" style="object-fit:contain;width:auto;max-width:90%">`:'Choose an image'}</label>
 <label class="f">Name<input class="in" data-f="name" value="${esc(d.name)}" placeholder="Fuzzy wolf doll"></label>
-<h3>Rarity</h3><div class="chips wrap"><button class="chip ${rOf(d)?'':'on'}" data-rar="">None</button>${S.cfg.rar.map(r=>`<button class="chip rchip ${d.rar==r.id?'on':''}" data-rar="${r.id}">${d.rar==r.id?`<span class="bdg" style="position:static;width:24px;height:24px">${ric(r,'')}</span>`:ric(r)}${esc(r.n)}</button>`).join('')}</div>
+<h3>Rarity</h3><div class="chips wrap"><button class="chip ${rOf(d)?'':'on'}" data-rar="">None</button>${S.cfg.rar.map(r=>`<button class="chip rchip ${d.rar==r.id?'on':''}" data-rar="${r.id}">${d.rar==r.id?`<span class="bdg" style="position:static;width:24px;height:24px">${ric(r,'')}</span>`:ric(r)}${esc(r.n)}</button>`).join('')}</div>${ONL.ok?`<div class="set" style="margin-top:18px"><div class="sw"><div class="lb">Hide from visitors<small>Leaves this item out of your shared collection</small></div><button class="tog" role="switch" aria-checked="${!!d.hid}" aria-label="Hide from visitors" data-hid></button></div></div>`:''}
 <h3>Details</h3><p class="mut" style="margin:-4px 0 4px">Reorder or remove anything. The top detail shows on the catalog card.</p>${d.fields.map((c,n)=>`<div class="cf"><div class="cc"><input class="in" data-ck="${n}" value="${esc(c.k)}" placeholder="Label"><textarea class="in" data-cv="${n}" rows="${c.v.length>38?3:1}" placeholder="Detail">${esc(c.v)}</textarea></div><div class="cb"><button data-mv="${n}:-1" ${n?'':'disabled'}>↑</button><button data-mv="${n}:1" ${n<d.fields.length-1?'':'disabled'}>↓</button><button data-rmf="${n}">×</button></div></div>`).join('')}
 <div class="row" style="margin-top:12px"><button class="btn alt" data-addf>Add a detail</button></div>
 <div class="row" style="margin-top:22px"><button class="btn" data-save>Save keepsake</button><button class="btn del" data-cancel>Cancel</button></div>`}
@@ -282,23 +289,33 @@ const seg=(k,lb,sm='')=>`<div><div class="lb">${lb}${sm?`<small>${sm}</small>`:'
 const tog=(k,lb,sm)=>`<div class="sw"><div class="lb">${lb}<small>${sm}</small></div><button class="tog" role="switch" aria-checked="${S.cfg[k]}" aria-label="${lb}" data-tog="${k}"></button></div>`;
 const vSet=()=>S.sub=='rar'?vRar():`<div class="top"><h1>Settings</h1><p>Version ${VER}. Changes save as you make them.</p></div>
 <h3 style="margin-top:0">Rarities</h3><div class="set"><div><div class="lb">${S.cfg.rar.length} rarities<small>Names, icons, colors and order</small></div><div class="prow">${S.cfg.rar.map(r=>ric(r,'')).join('')}</div><div class="row" style="margin-top:12px"><button class="btn" data-sub="rar">Edit rarities</button></div></div></div>
+${vOnline()}
 <h3>Look</h3><div class="set">${seg('theme','Theme')}${seg('accent','Accent color')}${seg('start','Open the app on')}</div>
 <h3>Catalog</h3><div class="set">${tog('badge','Rarity icons','Show them on catalog cards')}${seg('line','Under the item name')}${seg('sort','Sort items by','Folders keep their own order.')}${seg('cols','Items per row')}</div>
 <h3>Room</h3><div class="set">${tog('snap','Snap to grid','Items line up as you move them')}${tog('pad','Control pad','Arrows and size buttons under the room')}</div>
 <h3>Backup</h3><div class="set">${seg('remind','Remind me after')}</div>
-<div class="row" style="margin-top:22px"><button class="btn del" data-cfgreset>${S.cdel=='cfg'?'Tap again to reset':'Reset settings'}</button></div><p class="mut" style="margin-top:10px">Resetting keeps your items, rooms, folders and rarities.</p>`;
+<div class="row" style="margin-top:22px"><button class="btn del" data-cfgreset>${S.cdel=='cfg'?'Tap again to reset':'Reset settings'}</button></div><p class="mut" style="margin-top:10px">Resetting keeps your items, rooms, folders, rarities and sharing.</p>`;
 function vRar(){const L=S.cfg.rar;return `<button class="chip" data-sub="">‹ Settings</button><div class="top"><h1>Rarities</h1><p>Order them from most common to rarest.</p></div>${L.map((r,n)=>{const u=S.items.filter(i=>i.rar==r.id).length;return `<div class="cf"><div class="cc"><input class="in" data-rn="${n}" aria-label="Rarity name" maxlength="30" value="${esc(r.n)}" placeholder="Rarity name"><div class="rr"><span class="big" id="rp${n}">${ric(r,'')}</span><select class="in" data-rs="${n}" aria-label="Icon">${Object.entries(SHAPES).map(([k,v])=>`<option value="${k}" ${k==r.s?'selected':''}>${v[0]}</option>`).join('')}</select><input type="color" data-rc="${n}" aria-label="Color" value="${r.c}"></div><span class="mut" style="margin:0 4px;font-size:13px">${S.cdel=='r:'+r.id?'Tap × again to delete. '+(u?cnt(u)+' will lose this rarity.':''):u?'Used by '+cnt(u):'Not used yet'}</span></div><div class="cb"><button data-rmv="${n}:-1" aria-label="Move up" ${n?'':'disabled'}>↑</button><button data-rmv="${n}:1" aria-label="Move down" ${n<L.length-1?'':'disabled'}>↓</button><button data-rdel="${n}" aria-label="Delete" style="color:var(--clay)">×</button></div></div>`}).join('')}<div class="row" style="margin-top:16px"><button class="btn" data-radd>Add a rarity</button><button class="btn del" data-rdef>${S.cdel=='rdef'?'Tap again to restore':'Restore defaults'}</button></div><p class="mut" style="margin-top:10px">Restoring defaults keeps any of your own rarities that items are using.</p>`}
 function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));$('#app').innerHTML={catalog:()=>S.fd?vFEdit():S.fid?vFolder():vCat(),room:vRoom,add:vAdd,backup:vBackup,settings:vSet}[S.tab]();vSheet()}
 /* actions */
 function addToRoom(id){const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),id,x:44+Math.random()*12,y:70+Math.random()*6,s:1,f:false,z:0,lock:false};S.by[S.rid].push(p);S.sel=p.pid;save('rooms')}
 const mark=()=>document.querySelectorAll('.pi').forEach(e=>e.classList.toggle('sel',e.dataset.pid==S.sel));
-document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('button,.scrim');if(!t)return;const D=t.dataset;
+document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest(VIEW?'button,.scrim,.pi':'button,.scrim');if(!t)return;const D=t.dataset;
+ if(D.pid&&VIEW){const p=S.by[S.rid].find(q=>q.pid==D.pid);if(p){S.open=p.id;vSheet()}return}
+ if('vretry' in D){S.vst='';render();return vLoad()}
+ if('signin' in D)return signIn();
+ if('signout' in D)return signOut();
+ if('sync' in D)return syncNow();
+ if('shcopy' in D){const l=$('#shl');(navigator.clipboard?navigator.clipboard.writeText(l.value):Promise.reject()).then(()=>toast('Link copied'),()=>{l.focus();l.select();toast('Press and hold the link to copy it')});return}
+ if('hid' in D){S.draft.hid=!S.draft.hid;return render()}
  if('export' in D)return exportData();
  const dd=S.cdel,C=S.cfg,cfgS=n=>{applyCfg();save('cfg','',n)};
  if(D.set){const[k,v]=D.set.split(':');C[k]=v;S.cdel=null;if(k=='remind')S.hide=false;cfgS(false);return render()}
  if(D.tog){C[D.tog]=!C[D.tog];S.cdel=null;cfgS(false);return render()}
+ if(D.sh){C.share[D.sh]=!C.share[D.sh];cfgS(false);return render()}
+ if(D.shlab){const h=C.share.hide,n=h.indexOf(D.shlab);if(n>-1)h.splice(n,1);else h.push(D.shlab);cfgS(false);return render()}
  if('sub' in D){S.sub=D.sub;S.cdel=null;render();return scrollTo(0,0)}
- if('cfgreset' in D){if(dd!='cfg'){S.cdel='cfg';return render()}S.cfg={...CFG0(),rar:C.rar};S.cdel=null;cfgS(false);toast('Settings reset');return render()}
+ if('cfgreset' in D){if(dd!='cfg'){S.cdel='cfg';return render()}S.cfg={...CFG0(),rar:C.rar,share:C.share};S.cdel=null;cfgS(false);toast('Settings reset');return render()}
  if(D.rmv){const[n,v]=D.rmv.split(':').map(Number),L=C.rar,m=n+v;if(L[n]&&L[m])[L[n],L[m]]=[L[m],L[n]];S.cdel=null;cfgS();return render()}
  if(D.rdel){const r=C.rar[+D.rdel];if(dd!='r:'+r.id){S.cdel='r:'+r.id;return render()}C.rar.splice(+D.rdel,1);S.items.forEach(i=>{if(i.rar==r.id){i.rar='';i.mod=Date.now()}});S.cdel=null;save('cfg items','Rarity deleted');return render()}
  if('radd' in D){C.rar.push({id:'r'+Date.now().toString(36),n:'New rarity',s:'star',c:'#3AA6A0'});S.cdel=null;cfgS();render();return scrollTo(0,document.body.scrollHeight)}
@@ -329,7 +346,7 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('bu
  if(D.edit){const i=S.items.find(x=>x.id==D.edit);S.draft=JSON.parse(JSON.stringify(i));S.undo=null;S.open=null;S.tab='add';return render()}
  if(D.del){if(S.cdel!=D.del){S.cdel=D.del;return vSheet()}S.items=S.items.filter(i=>i.id!=D.del);S.folders.forEach(f=>f.items=f.items.filter(x=>x!=D.del));for(const k in S.by)S.by[k]=S.by[k].filter(p=>p.id!=D.del);S.open=null;S.cdel=null;save(undefined,'Deleted');return render()}
  if(D.place){addToRoom(D.place);S.open=null;S.tab='room';toast('Added to '+ROOMS[S.rid].n);return render()}
- if(D.room){S.rid=D.room;S.sel=null;save('rooms','',false);return render()}
+ if(D.room){S.rid=D.room;S.sel=null;if(!VIEW)save('rooms','',false);return render()}
  if('snap' in D){C.snap=!C.snap;cfgS(false);return render()}
  if(D.add){addToRoom(D.add);return render()}
  if(D.act){const L=S.by[S.rid],p=L.find(q=>q.pid==S.sel);if(!p)return;
@@ -340,11 +357,12 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('bu
  if(D.mv){const[n,s]=D.mv.split(':').map(Number),F=FL(),m=n+s;if(m>=0&&m<F.length)[F[n],F[m]]=[F[m],F[n]];return render()}
  if('cancel' in D){S.draft=null;S.undo=null;S.tab='catalog';return render()}
  if('save' in D){const d=S.draft;if(!d.art)return toast('Add an image first');if(!d.name.trim())return toast('Give it a name first');
-  const rec={id:d.id||Date.now().toString(36),name:d.name.trim(),fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),art:d.art,rar:rOf(d)?d.rar:'',mod:Date.now()};
+  const rec={id:d.id||Date.now().toString(36),name:d.name.trim(),fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),art:d.art,rar:rOf(d)?d.rar:'',hid:!!d.hid,mod:Date.now()};
   const n=S.items.findIndex(i=>i.id==rec.id);if(n>-1)S.items[n]=rec;else S.items.unshift(rec);
   S.draft=null;S.undo=null;S.tab='catalog';save('items','Saved');render()}});
 document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(D.rn!==undefined||D.rs||D.rc){const n=+(D.rn??D.rs??D.rc),r=S.cfg.rar[n];if(!r)return;if(D.rn!==undefined)r.n=t.value;else if(D.rs)r.s=t.value;else r.c=t.value;$('#rp'+n).innerHTML=ric(r,'');clearTimeout(S.ct);S.ct=setTimeout(()=>save('cfg'),400)}
+ else if(t.id=='shn'){S.cfg.share.name=t.value;clearTimeout(S.ct);S.ct=setTimeout(()=>save('cfg','',false),600)}
  else if(t.id=='iq'){S.imp.q=t.value;$('#ilist').innerHTML=impList()}
  else if(t.id=='q'){S.q=t.value;$('#res').innerHTML=vGrid()}
  else if(D.f)S.draft[D.f]=t.value;
@@ -372,9 +390,12 @@ async function exportData(){
 const okImg=a=>typeof a=='string'&&/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+\/=]+$/.test(a),okId=x=>/^[\w-]+$/.test(String(x));
 const flds=L=>(Array.isArray(L)?L:[]).filter(Boolean).map(c=>({k:String(c.k??''),v:String(c.v??'')}));
 const numb=(v,d,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;
+const cleanItem=i=>({id:String(i.id),name:String(i.name||'Untitled'),art:okImg(i.art)?i.art:'',fields:flds(i.fields),rar:okId(i.rar||'')?String(i.rar):'',hid:i.hid===true,mod:+i.mod||0});
+const cleanFolder=f=>({id:String(f.id),name:String(f.name||'Folder'),img:okImg(f.img)?f.img:'',fields:flds(f.fields),rule:f.rule&&f.rule.k?{k:String(f.rule.k),v:String(f.rule.v||'')}:null,items:(Array.isArray(f.items)?f.items:[]).map(String),order:(Array.isArray(f.order)?f.order:[]).map(String)});
+const cleanPlaces=L=>(Array.isArray(L)?L:[]).filter(p=>p&&okId(p.pid)&&okId(p.id)).map(p=>({pid:String(p.pid),id:String(p.id),x:numb(p.x,50,0,100),y:numb(p.y,72,10,100),s:numb(p.s,1,.3,3),f:!!p.f,z:numb(p.z,0,-1e4,1e4),lock:!!p.lock}));
 async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='keepsakes'||!Array.isArray(j.items))throw 0;let add=0,upd=0;
-  if(j.cfg){if(!S.items.length)S.cfg=cleanCfg(j.cfg);else cleanRar(j.cfg.rar).forEach(r=>{if(!S.cfg.rar.some(q=>q.id==r.id)&&j.items.some(i=>i&&i.rar==r.id))S.cfg.rar.push(r)});applyCfg()}
-  for(const i of j.items){if(!i||!okId(i.id)||!okImg(i.art))continue;const rec={id:String(i.id),name:String(i.name||'Untitled'),art:i.art,fields:flds(i.fields),rar:okId(i.rar||'')?String(i.rar):'',mod:+i.mod||0},n=S.items.findIndex(x=>x.id==rec.id);if(n<0){S.items.push(rec);add++}else if(rec.mod>(S.items[n].mod||0)){S.items[n]=rec;upd++}}
+  if(j.cfg){if(!S.items.length)S.cfg={...cleanCfg(j.cfg),share:S.cfg.share};else cleanRar(j.cfg.rar).forEach(r=>{if(!S.cfg.rar.some(q=>q.id==r.id)&&j.items.some(i=>i&&i.rar==r.id))S.cfg.rar.push(r)});applyCfg()}
+  for(const i of j.items){if(!i||!okId(i.id)||!okImg(i.art))continue;const rec=cleanItem(i),n=S.items.findIndex(x=>x.id==rec.id);if(n<0){S.items.push(rec);add++}else if(rec.mod>(S.items[n].mod||0)){S.items[n]=rec;upd++}}
   const by=(j.rooms&&j.rooms.by)||{};for(const k in S.by){const cur=new Set(S.by[k].map(p=>p.pid));(Array.isArray(by[k])?by[k]:[]).forEach(p=>{if(p&&okId(p.pid)&&!cur.has(p.pid)&&S.items.some(i=>i.id==p.id))S.by[k].push({pid:String(p.pid),id:String(p.id),x:numb(p.x,50,0,100),y:numb(p.y,72,10,100),s:numb(p.s,1,.3,3),f:!!p.f,z:numb(p.z,0,-1e4,1e4),lock:!!p.lock})})}
   (Array.isArray(j.folders)?j.folders:[]).forEach(f=>{if(!f||!okId(f.id)||!f.name||S.folders.some(x=>x.id==f.id))return;S.folders.push({id:String(f.id),name:String(f.name),img:okImg(f.img)?f.img:'',fields:flds(f.fields),rule:f.rule&&f.rule.k?{k:String(f.rule.k),v:String(f.rule.v||'')}:null,items:Array.isArray(f.items)?f.items.filter(x=>S.items.some(i=>i.id==x)):[],order:Array.isArray(f.order)?f.order.map(String):[]})});
   save('items rooms folders cfg',cnt(add)+' added'+(upd?', '+upd+' updated':''));render()}catch(e){toast('That doesn’t look like a Keepsakes backup')}}
@@ -401,7 +422,7 @@ document.addEventListener('touchmove',e=>{if(rd&&rd.on)e.preventDefault()},{pass
 const ptrs=new Map();let pinch=null,hold=null,clr=false;
 const pd=()=>{const[a,b]=[...ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 const pel2=p=>document.querySelector('.pi[data-pid="'+p.pid+'"]');
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#stage'))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+document.addEventListener('pointerdown',e=>{if(VIEW||!e.target.closest('#stage'))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size==2){clr=false;const p=S.by[S.rid].find(q=>q.pid==S.sel);if(p&&!p.lock){drag=null;pinch={p,d0:pd(),s0:p.s,el:pel2(p)}}}});
 document.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&ptrs.size==2&&pinch.el){const p=pinch.p;p.s=Math.max(.3,Math.min(3,pinch.s0*pd()/pinch.d0));pinch.el.style.width=p.s*24+'%'}});
@@ -419,7 +440,7 @@ const hend=()=>{if(hold){clearTimeout(hold.t);clearInterval(hold.i);hold=null;sa
 document.addEventListener('pointerup',hend);document.addEventListener('pointercancel',hend);
 /* room dragging */
 let drag=null;
-document.addEventListener('pointerdown',e=>{if(ptrs.size>1)return;const el=e.target.closest('.pi');
+document.addEventListener('pointerdown',e=>{if(VIEW||ptrs.size>1)return;const el=e.target.closest('.pi');
  if(!el){if(e.target.closest('#stage')&&S.sel)clr=true;return}
  const p=S.by[S.rid].find(q=>q.pid==el.dataset.pid);if(!p)return;
  if(S.sel!=p.pid){S.sel=p.pid;mark();$('#ctl').innerHTML=vCtl()}
@@ -435,13 +456,171 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
  [[48,70,62,36,78,58],[132,70,118,36,102,58]].forEach(a=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[2],a[3]);x.lineTo(a[4],a[5]);x.fill()});
  x.fillStyle='#4A4038';[72,108].forEach(v=>{x.beginPath();x.arc(v,98,6,0,7);x.fill()});x.fillStyle='#C9916F';x.beginPath();x.arc(90,118,6,0,7);x.fill();
  const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)})();
+/* ---------- online copy (Supabase). Off unless config.js is filled in ---------- */
+const ONL=(()=>{const c=window.KEEPSAKES_ONLINE||{},url=String(c.url||'').trim().replace(/\/(rest|auth)\/v1.*$/,'').replace(/\/+$/,''),key=String(c.key||'').trim();
+ if((!url||/^PASTE_/.test(url))&&(!key||/^PASTE_/.test(key)))return {ok:false,msg:''};
+ let role='';try{role=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role}catch(e){}
+ if(/^sb_secret_/.test(key)||role=='service_role')return {ok:false,msg:'config.js has a secret key in it. Anyone could use it to change your data. Delete that key in Supabase now, then use the publishable key instead.'};
+ if(!/^(https:\/\/[\w.-]+|http:\/\/localhost:\d+)$/.test(url))return {ok:false,msg:'The project URL in config.js doesn’t look right. It should look like https://abcdefgh.supabase.co'};
+ if(!/^(sb_publishable_[\w-]+|eyJ[\w.-]+)$/.test(key))return {ok:false,msg:'The key in config.js doesn’t look right. It should start with sb_publishable_'};
+ return {ok:true,url,key}})();
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/* st: out (signed out), sync, ok, net, auth (sign in again), err */
+const CL={sess:null,st:'out',msg:'',at:0,busy:false,again:false,url:'',uid:'',last:0,syn:{},img:{},pubH:''};
+const kvOne=(name,fn)=>new Promise((ok,no)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('kv','readwrite'),q=fn(t.objectStore('kv'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
+const saveCL=()=>kvOne('keepsakes',s=>s.put({sess:CL.sess,url:CL.url,uid:CL.uid,last:CL.last,syn:CL.syn,img:CL.img,pubH:CL.pubH},'online'));
+/* the same content always gives the same text, whatever order its keys are in */
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join()+']':v&&typeof v=='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join()+'}':JSON.stringify(v);
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)+s.length.toString(36)};
+const hc=new Map(),hArt=(k,a)=>{if(!a)return '';const c=hc.get(k);if(c&&c.a===a)return c.h;const h=hash(a);hc.set(k,{a,h});return h};
+
+async function net(path,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);let r;
+ try{r=await fetch(ONL.url+path,{method:o.method||'GET',signal:c.signal,cache:'no-store',headers:{apikey:ONL.key,...(o.body?{'Content-Type':'application/json'}:{}),...(o.token?{Authorization:'Bearer '+o.token}:{}),...(o.prefer?{Prefer:o.prefer}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  const x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch(e){}
+  if(!r.ok){const e=new Error((j&&(j.message||j.msg||j.error_description))||'Error '+r.status);e.http=r.status;e.code=j&&(j.error_code||j.code);throw e}return j}
+ finally{clearTimeout(t)}}
+const setSess=j=>{CL.sess={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email||CL.sess&&CL.sess.email||''}};
+async function token(force){if(force||CL.sess.exp<Date.now()+60000){try{setSess(await net('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:CL.sess.r}}))}catch(e){if(e.http>=400&&e.http<500&&e.http!=429)e.auth=true;throw e}await saveCL()}return CL.sess.a}
+async function db(path,o={}){try{return await net('/rest/v1/'+path,{...o,token:await token()})}catch(e){if(e.http!=401||e.auth)throw e;return net('/rest/v1/'+path,{...o,token:await token(true)})}}
+const put=(t,rows)=>db(t+'?on_conflict=key',{method:'POST',body:rows,prefer:'resolution=merge-duplicates,return=minimal'});
+const drop=(t,k)=>db(t+'?key=eq.'+encodeURIComponent(k),{method:'DELETE',prefer:'return=minimal'});
+async function pages(get,path,size=500){const all=[];for(;;){const r=await get(path+'&limit='+size+'&offset='+all.length);all.push(...r);if(r.length<size)return all}}
+async function pool(list,fn,n=4){const q=[...list];await Promise.all(Array.from({length:n},async()=>{while(q.length)await fn(q.shift())}))}
+
+/* one record per item, folder and room, plus order and settings */
+const recItem=i=>({name:i.name,fields:flds(i.fields),rar:i.rar||'',hid:!!i.hid,mod:+i.mod||0,ah:hArt('i'+i.id,i.art)});
+const recFold=f=>({name:f.name,fields:flds(f.fields),rule:f.rule&&f.rule.k?{k:f.rule.k,v:f.rule.v||''}:null,items:[...f.items],order:[...(f.order||[])],ah:hArt('f'+f.id,f.img)});
+const ordNow=()=>({i:S.items.map(i=>i.id),f:S.folders.map(f=>f.id)});
+function recs(){const m=new Map();S.items.forEach(i=>m.set('item:'+i.id,{v:recItem(i),art:i.art}));S.folders.forEach(f=>m.set('folder:'+f.id,{v:recFold(f),art:f.img}));for(const k in ROOMS)m.set('room:'+k,{v:cleanPlaces(S.by[k])});m.set('order',{v:ordNow()});m.set('cfg',{v:cleanCfg(S.cfg)});m.forEach(r=>r.h=hash(canon(r.v)));return m}
+const split=k=>{const n=k.indexOf(':');return n<0?[k,'']:[k.slice(0,n),k.slice(n+1)]};
+const byOrder=(L,o)=>{const p=new Map((Array.isArray(o)?o:[]).map((x,n)=>[x,n]));return L.map((x,n)=>[x,p.has(x.id)?p.get(x.id):n-1e6]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])};
+const busyUI=()=>drag||hold||pinch||rd||ptrs.size;
+const idle=()=>new Promise(r=>{const f=()=>busyUI()?setTimeout(f,200):r();f()});
+
+async function pull(){const rows=[];let last=CL.last;for(;;){const r=await db(`ks_data?select=key,data,deleted,rev&rev=gt.${last}&order=rev.asc&limit=500`);rows.push(...r);if(r.length)last=r[r.length-1].rev;if(r.length<500)break}
+ if(!rows.length)return;
+ const pics=new Map(),L0=recs();
+ await pool(rows.filter(r=>!r.deleted&&r.data&&r.data.ah&&/^(item|folder):/.test(r.key)&&(L0.get(r.key)||{v:{}}).v.ah!=r.data.ah),async r=>{const g=await db('ks_img?select=h,data&key=eq.'+encodeURIComponent(r.key));if(g[0]&&okImg(g[0].data))pics.set(r.key,g[0].data)});
+ await idle();
+ /* from here to the write nothing waits, so edits made meanwhile are seen */
+ const L=recs();let ch=false,ord=null;
+ for(const r of rows){const k=r.key,[t,id]=split(k),cur=L.get(k),known=k in CL.syn,dirty=known?!cur||cur.h!=CL.syn[k]:!!cur;
+  if(r.deleted){if(cur&&!dirty){if(t=='item'){S.items=S.items.filter(i=>i.id!=id);for(const q in S.by)S.by[q]=S.by[q].filter(p=>p.id!=id)}if(t=='folder')S.folders=S.folders.filter(f=>f.id!=id);ch=true}delete CL.syn[k];delete CL.img[k];continue}
+  const d=r.data;if(!d)continue;
+  if(t=='item'||t=='folder'){if(!okId(id))continue;
+   const same=cur&&cur.v.ah==d.ah,art=!d.ah?'':same?cur.art:pics.get(k);if(art===undefined||(t=='item'&&!art))continue;
+   const n=t=='item'?cleanItem({...d,id,art}):cleanFolder({...d,id,img:art}),h=hash(canon(t=='item'?recItem(n):recFold(n)));CL.img[k]=d.ah;
+   if(known&&h==CL.syn[k])continue;
+   CL.syn[k]=h;if(cur&&cur.h==h)continue;
+   if(cur&&dirty&&(t=='item'?n.mod<cur.v.mod:known))continue;
+   const A=t=='item'?S.items:S.folders,x=A.findIndex(q=>q.id==id);if(x>-1)A[x]=n;else A.unshift(n);ch=true}
+  else if(t=='room'&&ROOMS[id]){const n=cleanPlaces(d),h=hash(canon(n));if(known&&h==CL.syn[k])continue;CL.syn[k]=h;if(cur.h==h||(known&&dirty))continue;
+   S.by[id]=known?n:n.concat(S.by[id].filter(p=>!n.some(q=>q.pid==p.pid)));ch=true}
+  else if(t=='cfg'){const n=cleanCfg(d),h=hash(canon(n));if(known&&h==CL.syn[k])continue;CL.syn[k]=h;if(cur.h==h||(known&&dirty))continue;
+   if(!known)S.cfg.rar.forEach(q=>{if(!n.rar.some(z=>z.id==q.id)&&S.items.some(i=>i.rar==q.id))n.rar.push(q)});S.cfg=n;applyCfg();ch=true}
+  else if(t=='order'){const h=hash(canon(d));if(known&&h==CL.syn[k])continue;CL.syn[k]=h;if(!(known&&dirty))ord=d}}
+ if(ord){S.items=byOrder(S.items,ord.i);S.folders=byOrder(S.folders,ord.f);ch=true}
+ if(ch){const ok=await(wq=wq.then(()=>write('items rooms folders cfg')));if(!ok)throw Object.assign(new Error(NOSAVE),{local:true});refreshUI()}
+ CL.last=last;await saveCL()}
+
+async function push(){const L=recs(),up=[...L].filter(([k,r])=>CL.syn[k]!=r.h),del=Object.keys(CL.syn).filter(k=>!L.has(k));
+ const pics=up.filter(([k,r])=>r.art&&CL.img[k]!=r.v.ah);let n=0;
+ for(const [k,r] of pics){if(pics.length>1)setSt('sync','Uploading image '+(++n)+' of '+pics.length);await put('ks_img',[{key:k,h:r.v.ah,data:r.art}]);CL.img[k]=r.v.ah;if(n%10==0)await saveCL()}
+ for(let i=0;i<up.length;i+=100){const c=up.slice(i,i+100);await put('ks_data',c.map(([k,r])=>({key:k,data:r.v,deleted:false})));c.forEach(([k,r])=>CL.syn[k]=r.h)}
+ if(del.length){await put('ks_data',del.map(k=>({key:k,data:null,deleted:true})));for(const k of del){await drop('ks_img',k);delete CL.syn[k];delete CL.img[k]}}
+ if(up.length||del.length||pics.length)await saveCL()}
+
+/* the shared copy holds only what visitors may see */
+function pubWant(){const m=new Map(),c=cleanCfg(S.cfg),sh=c.share;if(!sh.on)return m;
+ const hide=new Set(sh.hide),F=L=>flds(L).filter(x=>!hide.has(norm(x.k))),vis=S.items.filter(i=>!i.hid),V=new Set(vis.map(i=>i.id));
+ const add=(k,v,art)=>m.set(k,{v,art,ah:v.ah,h:hash(canon(v))}),ah=(k,a)=>a?hArt(k,a)+'s':'';
+ vis.forEach(i=>add('item:'+i.id,{name:i.name,fields:F(i.fields),rar:i.rar||'',ah:ah('i'+i.id,i.art)},i.art));
+ S.folders.forEach(f=>{const all=fItems(f),L=all.filter(i=>V.has(i.id)).map(i=>i.id);if(all.length&&!L.length)return;add('folder:'+f.id,{name:f.name,fields:F(f.fields),items:L,ah:ah('f'+f.id,f.img)},f.img)});
+ if(sh.rooms)for(const k in ROOMS){const L=cleanPlaces(S.by[k]).filter(p=>V.has(p.id));if(L.length)add('room:'+k,L)}
+ const fo=S.folders.map(f=>f.id).filter(x=>m.has('folder:'+x));add('order',{i:vis.map(i=>i.id),f:fo});
+ add('cfg',{theme:c.theme,accent:c.accent,cols:c.cols,sort:c.sort,line:c.line,badge:c.badge,rar:c.rar,share:{on:true,name:sh.name}});return m}
+async function small(src){const im=await load(src),r=Math.min(1,480/Math.max(im.width,im.height));if(r==1)return src;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}
+async function share(){const W=pubWant(),all=hash([...W].map(([k,r])=>k+r.h).join());if(CL.pubH==all)return;
+ const H=new Map((await pages(db,'ks_pub?select=key,h&order=key')).map(r=>[r.key,r.h])),P=new Map((await pages(db,'ks_pub_img?select=key,h&order=key')).map(r=>[r.key,r.h]));
+ for(const k of H.keys())if(!W.has(k))await drop('ks_pub',k);
+ for(const k of P.keys())if(!W.has(k)||!W.get(k).ah)await drop('ks_pub_img',k);
+ const pics=[...W].filter(([k,r])=>r.ah&&P.get(k)!=r.ah);let n=0;
+ const up=[...W].filter(([k,r])=>H.get(k)!=r.h);
+ /* hidden details come off the shared copy before anything new goes up */
+ const send=async L=>{for(let i=0;i<L.length;i+=100)await put('ks_pub',L.slice(i,i+100).map(([k,r])=>({key:k,h:r.h,data:r.v})))};
+ await send(up.filter(([k])=>H.has(k)));
+ for(const [k,r] of pics){if(pics.length>1)setSt('sync','Sharing image '+(++n)+' of '+pics.length);await put('ks_pub_img',[{key:k,h:r.ah,data:await small(r.art)}])}
+ await send(up.filter(([k])=>!H.has(k)));
+ CL.pubH=all;await saveCL()}
+
+let sqT=0;
+const queueSync=(ms=1500)=>{if(VIEW||!ONL.ok||!CL.sess)return;clearTimeout(sqT);sqT=setTimeout(syncNow,ms)};
+async function syncNow(){if(VIEW||!ONL.ok||!CL.sess||S.err)return;if(CL.busy){CL.again=true;return}
+ CL.busy=true;CL.again=false;setSt('sync','');
+ try{await pull();await push();await share();CL.at=Date.now();setSt('ok','')}
+ catch(e){if(e.auth)setSt('auth','Sign in again to keep your online copy up to date.');
+  else if(e.local)setSt('err',e.message);
+  else if(e.code=='PGRST205'||e.code=='42P01'||e.http==404)setSt('err','The database isn’t set up yet. Run setup.sql in Supabase, then tap Sync now.');
+  else if(e.code=='42501'||e.http==403)setSt('err','This account isn’t the owner of this collection.');
+  else if(e.http&&e.http<500)setSt('err','Syncing stopped: '+e.message);
+  else setSt('net','Can’t reach the online copy. Your changes are safe on this device and will sync later.');
+  try{await saveCL()}catch(x){}}
+ finally{CL.busy=false;if(CL.again)queueSync(500)}}
+function setSt(st,msg=''){const was=CL.st;CL.st=st;CL.msg=msg;const e=$('#cst');if(e)e.innerHTML=stText();if(was!=st&&(st=='auth'||was=='auth'))refreshUI()}
+const stText=()=>esc(CL.st=='sync'?(CL.msg||'Syncing…'):CL.st=='ok'?'Up to date. Last synced '+new Date(CL.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):CL.msg||'Waiting to sync');
+function refreshUI(){const a=document.activeElement;if(S.draft&&S.tab=='add'||S.fd||S.imp||busyUI())return;if(a&&a.id=='q'){$('#res').innerHTML=vGrid();return}if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;render()}
+async function signIn(){const em=$('#cem').value.trim(),pw=$('#cpw').value;if(!em||!pw)return toast('Enter your email and password');if(CL.busy)return;toast('Signing in…');
+ try{const j=await net('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}}),uid=String(j.user&&j.user.id||'');
+  if(CL.uid!=uid||CL.url!=ONL.url)Object.assign(CL,{uid,url:ONL.url,last:0,syn:{},img:{},pubH:''});setSess(j);await saveCL();CL.st='sync';toast('Signed in');render();syncNow()}
+ catch(e){toast(e.code=='email_not_confirmed'?'That user isn’t confirmed yet in Supabase':e.http==400?'Wrong email or password':e.http==401||e.http==403?'The key in config.js wasn’t accepted':e.http?'Couldn’t sign in: '+e.message:'Can’t reach the online copy')}}
+async function signOut(){if(CL.busy)return toast('Still syncing. Try again in a moment.');const t=CL.sess&&CL.sess.a;clearTimeout(sqT);Object.assign(CL,{sess:null,st:'out',uid:'',last:0,syn:{},img:{},pubH:''});await saveCL();if(t)net('/auth/v1/logout?scope=local',{method:'POST',token:t}).catch(()=>{});toast('Signed out');render()}
+const shareURL=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'?view';
+const lab=()=>{const m=new Map();[...S.items,...S.folders].forEach(i=>i.fields.forEach(c=>{const n=norm(c.k);if(n&&!m.has(n))m.set(n,c.k.trim())}));S.cfg.share.hide.forEach(n=>{if(!m.has(n))m.set(n,n[0].toUpperCase()+n.slice(1))});return [...m]};
+const shT=(k,lb,sm)=>`<div class="sw"><div class="lb">${lb}<small>${sm}</small></div><button class="tog" role="switch" aria-checked="${S.cfg.share[k]}" aria-label="${lb}" data-sh="${k}"></button></div>`;
+function vOnline(){const h='<h3>Online and sharing</h3>';
+ if(!ONL.ok)return h+`<div class="set"><div><div class="lb">${ONL.msg?'Something’s wrong with config.js':'Not set up'}<small>${esc(ONL.msg||'Your keepsakes are only on this device. Fill in config.js to keep them online and share them.')}</small></div></div></div>`;
+ if(!CL.sess||CL.st=='auth')return h+`<div class="set"><div><div class="lb">${CL.st=='auth'?'Sign in again':'Sign in'}<small>Keeps your keepsakes online, on all your devices.</small></div><label class="f">Email<input class="in" id="cem" type="email" autocomplete="username" autocapitalize="none" value="${esc(CL.sess?CL.sess.email:'')}"></label><label class="f">Password<input class="in" id="cpw" type="password" autocomplete="current-password"></label><div class="row" style="margin-top:14px"><button class="btn" data-signin>Sign in</button></div></div></div>`;
+ const s=S.cfg.share,hid=S.items.filter(i=>i.hid).length;
+ return h+`<div class="set"><div><div class="lb">${esc(CL.sess.email)}<small id="cst" aria-live="polite">${stText()}</small></div><div class="row" style="margin-top:10px"><button class="pill" data-sync>Sync now</button><button class="pill del" data-signout>Sign out</button></div></div>
+ ${shT('on','Share my collection','Anyone with the link can look, but not change anything')}
+ ${s.on?`<div><div class="lb">Your link</div><input class="in" id="shl" readonly aria-label="Share link" style="margin-top:8px;font-size:16px" value="${esc(shareURL())}"><div class="row" style="margin-top:10px"><button class="pill" data-shcopy>Copy link</button><a class="pill" style="color:inherit;text-decoration:none" href="${esc(shareURL())}" target="_blank" rel="noopener">See what visitors see</a></div></div>
+ <div><label class="lb">Collection name<input class="in" id="shn" maxlength="40" style="margin-top:8px;font-weight:500" value="${esc(s.name)}" placeholder="Keepsakes"></label></div>${shT('rooms','Share rooms','Visitors can look at your rooms too')}`:''}
+ <div><div class="lb">Details visitors can see<small>Tap to show or hide. New labels are shown until you hide them.</small></div><div class="seg">${lab().map(([n,l])=>{const on=!s.hide.includes(n);return `<button data-shlab="${esc(n)}" aria-pressed="${on}" class="${on?'on':''}">${on?'✓ ':''}${esc(l)}</button>`}).join('')}</div></div>
+ <div><div class="lb">Hidden items<small>${hid?cnt(hid)+' hidden from visitors.':'None.'} To hide one, edit it and turn on Hide from visitors.</small></div></div></div>`}
+
+/* ---------- visitor view (?view): reads the shared copy, changes nothing ---------- */
+const pubGet=p=>net('/rest/v1/'+p);
+let vBusy=false;
+async function vLoad(){if(vBusy)return;vBusy=true;
+ try{if(!ONL.ok)throw 0;const heads=await pages(pubGet,'ks_pub?select=key,h&order=key'),sig=heads.map(r=>r.key+r.h).join();if(sig==S.vsig&&S.vst=='ok')return;
+  const R=new Map((await pages(pubGet,'ks_pub?select=key,data&order=key')).map(r=>[r.key,r.data])),c=R.get('cfg');
+  if(!c){S.vst='none';S.vsig='';S.items=[];S.folders=[];for(const k in S.by)S.by[k]=[];S.open=null;S.fid=null;S.tab='catalog';return render()}
+  const old=new Map([...S.items.map(i=>['item:'+i.id,[i.ah,i.art]]),...S.folders.map(f=>['folder:'+f.id,[f.ah,f.img]])]),need=[],pic=(k,ah)=>{if(!ah)return '';const o=old.get(k);if(o&&o[0]==ah&&o[1]!=BLANK)return o[1];need.push([k,ah]);return BLANK};
+  S.cfg=cleanCfg(c);S.items=[];S.folders=[];for(const k in S.by)S.by[k]=[];
+  for(const [k,d] of R){const [t,id]=split(k);if(!d||(id&&!okId(id)))continue;const ah=String(d.ah||'');
+   if(t=='item'){const i=cleanItem({...d,id,art:pic(k,ah)});i.ah=ah;S.items.push(i)}
+   if(t=='folder'){const f=cleanFolder({...d,id,img:pic(k,ah)});f.order=f.items;f.ah=ah;S.folders.push(f)}
+   if(t=='room'&&ROOMS[id])S.by[id]=cleanPlaces(d)}
+  const o=R.get('order')||{};S.items=byOrder(S.items,o.i);S.folders=byOrder(S.folders,o.f);
+  const rooms=Object.keys(ROOMS).filter(k=>S.by[k].length);if(!rooms.includes(S.rid))S.rid=rooms[0]||'cream';if(!rooms.length&&S.tab=='room')S.tab='catalog';document.body.classList.toggle('noroom',!rooms.length);
+  document.title=S.cfg.share.name||'Keepsakes';S.vst='ok';S.vsig=sig;applyCfg();if(document.activeElement&&document.activeElement.id=='q')$('#res').innerHTML=vGrid();else render();
+  await pool(need,async([k,ah])=>{let a;try{a=await kvOne('keepsakes-view',s=>s.get(k+'|'+ah))}catch(e){}
+   if(!a){const g=await pubGet('ks_pub_img?select=data&key=eq.'+encodeURIComponent(k));a=g[0]&&g[0].data;if(!okImg(a))return;kvOne('keepsakes-view',s=>{const q=s.getAllKeys();q.onsuccess=()=>{q.result.forEach(x=>{if(String(x).startsWith(k+'|'))s.delete(x)});s.put(a,k+'|'+ah)}}).catch(()=>{})}
+   const [t,id]=split(k),x=(t=='item'?S.items:S.folders).find(q=>q.id==id);if(!x||x.ah!=ah)return;if(t=='item')x.art=a;else x.img=a;document.querySelectorAll('img[data-a="'+k+'"]').forEach(e=>e.src=a)})}
+ catch(e){if(S.vst!='ok'){S.vst='err';render()}else S.vsig=''}
+ finally{vBusy=false}}
+const tick=()=>{if(document.visibilityState!='visible')return;if(VIEW)vLoad();else queueSync(200)};
+setInterval(tick,60000);document.addEventListener('visibilitychange',tick);addEventListener('online',tick);
+
 /* boot */
-async function boot(keep){let o={};try{o=await loadAll()}catch(e){S.err='load'}
+async function boot(keep){if(VIEW){applyCfg();render();return vLoad()}
+ let o={};try{o=await loadAll()}catch(e){S.err='load'}
  if(o.meta)S.meta=o.meta;if(Array.isArray(o.folders))S.folders=o.folders;S.cfg=cleanCfg(o.cfg);
  if(Array.isArray(o.items))S.items=o.items.map(({orig,value,cat,notes,custom,...r})=>r.fields?r:{...r,fields:[['Value',value],['Category',cat],['Notes',notes]].filter(a=>a[1]).map(a=>({k:a[0],v:a[1]})).concat(custom||[])});
  if(o.rooms&&o.rooms.by){S.by=Object.assign(S.by,o.rooms.by);S.rid=ROOMS[o.rooms.rid]?o.rooms.rid:'cream'}
+ if(o.online&&ONL.ok&&o.online.url==ONL.url){Object.assign(CL,o.online);CL.st=CL.sess?'sync':'out'}
  S.tab=S.cfg.start;if(keep&&keep.tab)['tab','draft','fd','fid','cv','sub','q'].forEach(k=>{if(k in keep)S[k]=keep[k]});
- applyCfg();render();
+ applyCfg();render();queueSync(50);
  try{if(navigator.storage&&navigator.storage.persist){const ok=(await navigator.storage.persisted())||(await navigator.storage.persist());S.persist=ok?'on':'off'}else S.persist='na'}catch(e){S.persist='na'}if(S.tab=='backup')render()}
 /* keeps a half-finished edit when the page updates */
 (()=>{const h=window.claude&&claude.hot;if(h&&h.snapshot)h.snapshot(()=>({tab:S.tab,draft:S.draft,fd:S.fd,fid:S.fid,cv:S.cv,sub:S.sub,q:S.q}));if(h&&h.ready)h.ready(boot);else boot(h&&h.data)})();
