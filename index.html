@@ -142,6 +142,10 @@ dt{color:var(--mute);font-weight:700}dd{margin:0;font-weight:700}
 .rr select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:600;color:var(--ink)}
 .rr input[type=color]{flex:none;width:52px;height:42px;padding:4px;border:2px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
 .prow{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.prow svg{width:22px;height:22px}
+.il{display:flex;flex-direction:column;gap:8px;margin-top:12px;min-height:40vh}
+.il button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border-radius:18px;padding:8px 14px 8px 8px;box-shadow:var(--sh)}
+.il img{flex:none;width:54px;height:54px;object-fit:contain;border-radius:12px;background:var(--sageT);padding:4px}
+.il div{flex:1;min-width:0}.il b,.il small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.il b{font-weight:800}.il small{color:var(--mute);font-size:13px}
 button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -162,7 +166,7 @@ button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROOMS={cream:{n:'Cream loft',fl:'#E8D5B8',wl:'#F3E8D8',wr:'#EBDDC8',ac:'#C9A27F'},sage:{n:'Sage nook',fl:'#D9D2BC',wl:'#C9D4BF',wr:'#BBC9B0',ac:'#8FA286'},clay:{n:'Clay studio',fl:'#E2C9AE',wl:'#EBC9AF',wr:'#DDB296',ac:'#B8745A'}};
-let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false,cv:'items',folders:[],fid:null,fd:null,sub:'',err:'',cfg:null};
+let S={items:[],rid:'cream',by:{cream:[],sage:[],clay:[]},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false,cv:'items',folders:[],fid:null,fd:null,sub:'',err:'',cfg:null,imp:null,undo:null};
 /* settings and rarities */
 const RAR0=[['common','Common','circle','#9A9A9A'],['uncommon','Uncommon','circle','#4FA35B'],['rare','Rare','circle','#8E5BC0'],['super','Super rare','diamond','#3E8FD0'],['hyper','Hyper rare','star','#EDB51C'],['legendary','Legendary','crown','#E5772E'],['unique','One of a kind','heart','#DB4A66']].map(a=>({id:a[0],n:a[1],s:a[2],c:a[3]}));
 const CFG0=()=>({theme:'auto',accent:'sage',cols:'auto',start:'catalog',sort:'manual',line:'first',badge:true,snap:false,pad:true,remind:'3',rar:RAR0.map(r=>({...r}))});
@@ -246,7 +250,14 @@ const vBackup=()=>`<div class="top"><h1>Backup</h1><p>Keep your keepsakes safe o
 <div class="row" style="margin-top:14px"><button class="btn" data-export>Save backup file</button><label class="btn alt" style="cursor:pointer">Restore from file<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
 <p class="mut" style="margin-top:14px">Save the file somewhere safe, ideally iCloud Drive. Restoring adds what’s missing here. If an item is in both places, the newer version is kept.</p>
 <p class="mut">Open Keepsakes the same way each time, ideally from the Home Screen icon. Safari and the installed app keep separate storage.</p>`;
-function vSheet(){const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').innerHTML='';return}
+/* copy details from another keepsake into the one being added or edited */
+const PARTS={name:'Name',rar:'Rarity',fields:'Details',art:'Image'};
+const impFrom=()=>S.items.filter(i=>i.id!=S.draft.id);
+const impParts=()=>Object.entries(PARTS).map(([k,n])=>`<button class="chip ${S.imp.on[k]?'on':''}" aria-pressed="${S.imp.on[k]}" data-ipart="${k}">${S.imp.on[k]?'✓ ':''}${n}</button>`).join('');
+function impList(){const t=S.imp.q.toLowerCase().split(/\s+/).filter(Boolean),L=impFrom().filter(i=>t.every(w=>hay(i).includes(w)));
+ return L.length?L.map(i=>`<button data-ifrom="${i.id}"><img src="${i.art}" alt=""><div><b>${esc(i.name)}</b><small>${esc(i.fields.map(c=>c.v).join(', ')||'No details')}</small></div>${rOf(i)?ric(rOf(i)):''}</button>`).join(''):'<p class="mut" style="text-align:center;padding:24px 0">Nothing matches that search.</p>'}
+const vImp=()=>`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><h2>Copy from a keepsake</h2><p class="mut" style="margin:0 0 10px">Choose what to copy, then tap a keepsake. Whatever you copy replaces what’s in the form.</p><div class="chips wrap" id="ip">${impParts()}</div><input id="iq" class="search" type="search" aria-label="Search keepsakes" placeholder="Search keepsakes"><div class="il" id="ilist">${impList()}</div></div>`;
+function vSheet(){if(S.imp&&S.draft){$('#sheet').innerHTML=vImp();return}const i=S.items.find(x=>x.id==S.open);if(!i){$('#sheet').innerHTML='';return}
  const row=(k,v)=>v?`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`:'';
  $('#sheet').innerHTML=`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button><div class="hero"><img src="${i.art}" alt=""></div><h2>${esc(i.name)}</h2><dl>${rOf(i)?`<dt>Rarity</dt><dd>${ric(rOf(i))} ${esc(rOf(i).n)}</dd>`:''}${i.fields.map(c=>row(c.k,c.v)).join('')}</dl><div class="row"><button class="btn" data-place="${i.id}">Place in room</button><button class="btn alt" data-edit="${i.id}">Edit</button><button class="btn del" data-del="${i.id}">${S.cdel==i.id?'Tap again to delete':'Delete'}</button></div></div>`}
 const zi=p=>Math.max(1,Math.round(p.y*10)+p.z);
@@ -259,7 +270,7 @@ function vCtl(){if(!S.cfg.pad&&!S.sel)return '';const L=S.by[S.rid],p=L.find(q=>
  return `<div class="pad"><div class="sh"><button class="pill" data-cyc="-1" ${c}>‹ Prev</button><span class="nm">${it?esc(it.name):'Nothing selected'}</span><button class="pill" data-cyc="1" ${c}>Next ›</button></div><div class="pm"><div class="dpad"><button class="u" data-nudge="0,-1" ${d}>${AR}</button><button class="l" data-nudge="-1,0" ${d}>${AR}</button><span class="c"></span><button class="r" data-nudge="1,0" ${d}>${AR}</button><button class="d" data-nudge="0,1" ${d}>${AR}</button></div><div class="abxy"><button class="rb t" data-size="1" ${d}>+</button><button class="rb l" data-act="flip" ${d}>Flip</button><button class="rb r" data-act="lock" ${d}>${p&&p.lock?'Unlock':'Lock'}</button><button class="rb b" data-size="-1" ${d}>−</button></div></div>${acts}<p class="hint" style="text-align:center;margin:10px 0 0;font-size:13px">Tap an item to select it. Hold the arrows or + and − to keep going.</p></div>`}
 const vRoom=()=>`<div class="top"><h1>Room</h1><p>Drag to move, pinch to resize.</p></div><div class="chips">${Object.entries(ROOMS).map(([k,v])=>`<button class="chip ${k==S.rid?'on':''}" data-room="${k}">${v.n}</button>`).join('')}<button class="chip ${S.snap?'on':''}" data-snap>Snap to grid</button></div><div class="stage" id="stage">${roomSVG(ROOMS[S.rid])}${S.by[S.rid].map(pel).join('')}</div><div id="ctl">${vCtl()}</div><h3>Your keepsakes</h3><div class="tray">${S.items.length?S.items.map(i=>`<button data-add="${i.id}"><img src="${i.art}" alt=""></button>`).join(''):'<p class="mut">Add a keepsake to decorate with.</p>'}</div>`;
 function vAdd(){const d=S.draft||(S.draft={name:'',fields:[{k:'Value',v:''},{k:'Category',v:''},{k:'Notes',v:''}],art:''});
- return `<div class="top"><h1>${d.id?'Edit keepsake':'Add a keepsake'}</h1><p>Import your finished image. A PNG or WebP with a transparent background works best.</p></div>
+ return `<div class="top"><h1>${d.id?'Edit keepsake':'Add a keepsake'}</h1><p>Import your finished image. A PNG or WebP with a transparent background works best.</p></div>${impFrom().length?`<div class="row" style="margin:0 0 14px"><button class="btn alt" data-imp>Copy from a keepsake</button>${S.undo?'<button class="btn del" data-iundo>Undo copy</button>':''}</div>`:''}
 <label class="drop prev" style="margin-top:0;border:2.5px dashed var(--line)"><input type="file" id="file" accept="image/png,image/webp,image/*" hidden>${d.art?`<img src="${d.art}" alt="" style="object-fit:contain;width:auto;max-width:90%">`:'Choose an image'}</label>
 <label class="f">Name<input class="in" data-f="name" value="${esc(d.name)}" placeholder="Fuzzy wolf doll"></label>
 <h3>Rarity</h3><div class="chips wrap"><button class="chip ${rOf(d)?'':'on'}" data-rar="">None</button>${S.cfg.rar.map(r=>`<button class="chip rchip ${d.rar==r.id?'on':''}" data-rar="${r.id}">${d.rar==r.id?`<span class="bdg" style="position:static;width:24px;height:24px">${ric(r,'')}</span>`:ric(r)}${esc(r.n)}</button>`).join('')}</div>
@@ -291,6 +302,13 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('bu
  if(D.rdel){const r=C.rar[+D.rdel];if(dd!='r:'+r.id){S.cdel='r:'+r.id;return render()}C.rar.splice(+D.rdel,1);S.items.forEach(i=>{if(i.rar==r.id){i.rar='';i.mod=Date.now()}});S.cdel=null;save('cfg items','Rarity deleted');return render()}
  if('radd' in D){C.rar.push({id:'r'+Date.now().toString(36),n:'New rarity',s:'star',c:'#3AA6A0'});S.cdel=null;cfgS();render();return scrollTo(0,document.body.scrollHeight)}
  if('rdef' in D){if(dd!='rdef'){S.cdel='rdef';return render()}C.rar=RAR0.map(r=>({...r})).concat(C.rar.filter(r=>!RAR0.some(q=>q.id==r.id)&&S.items.some(i=>i.rar==r.id)));S.cdel=null;cfgS();toast('Default rarities restored');return render()}
+ if('imp' in D){const d=S.draft;S.imp={q:'',on:{name:!d.name.trim(),rar:true,fields:true,art:!d.art}};return vSheet()}
+ if(D.ipart){S.imp.on[D.ipart]=!S.imp.on[D.ipart];$('#ip').innerHTML=impParts();return}
+ if(D.ifrom){const i=S.items.find(x=>x.id==D.ifrom),o=S.imp.on,d=S.draft;if(!Object.values(o).some(Boolean))return toast('Choose something to copy first');
+  S.undo={name:d.name,rar:d.rar||'',fields:d.fields,art:d.art};
+  if(o.name)d.name=i.name;if(o.rar)d.rar=i.rar||'';if(o.fields)d.fields=i.fields.map(c=>({...c}));if(o.art)d.art=i.art;
+  S.imp=null;toast('Copied from '+i.name);return render()}
+ if('iundo' in D){Object.assign(S.draft,S.undo);S.undo=null;toast('Copy undone');return render()}
  if('rar' in D){S.draft.rar=D.rar;return render()}
  if('hide' in D){S.hide=true;return render()}
  if(D.seg){S.cv=D.seg;S.fid=null;return render()}
@@ -304,10 +322,10 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('bu
  if(D.pick){if(auto(S.fd,S.items.find(x=>x.id==D.pick)))return toast('Already added by the rule');const L=S.fd.items,n=L.indexOf(D.pick);if(n>-1)L.splice(n,1);else L.push(D.pick);$('#pk').innerHTML=vPick();return}
  if(D.fdel){if(S.cdel!=D.fdel){S.cdel=D.fdel;return render()}S.folders=S.folders.filter(f=>f.id!=D.fdel);S.fd=null;S.fid=null;S.cdel=null;save('folders','Folder deleted');return render()}
  if('fsave' in D){const d=S.fd;if(!d.name.trim())return toast('Give the folder a name first');const rec={id:d.id||'f'+Date.now().toString(36),name:d.name.trim(),img:d.img||'',fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),rule:norm(d.rule.k)?{k:d.rule.k.trim(),v:d.rule.v.trim()}:null,items:d.items,order:d.order||[]},n=S.folders.findIndex(f=>f.id==rec.id);if(n>-1)S.folders[n]=rec;else S.folders.push(rec);S.fd=null;S.fid=rec.id;S.cv='folders';S.cdel=null;save('folders','Folder saved');return render()}
- if(D.tab){S.tab=D.tab;S.open=null;S.sub='';S.cdel=null;if(D.tab!='add'&&S.draft&&!S.draft.id&&!S.draft.name&&!S.draft.art)S.draft=null;render();return scrollTo(0,0)}
+ if(D.tab){S.tab=D.tab;S.open=null;S.imp=null;S.sub='';S.cdel=null;if(D.tab!='add'&&S.draft&&!S.draft.id&&!S.draft.name&&!S.draft.art){S.draft=null;S.undo=null}render();return scrollTo(0,0)}
  if(D.open){S.open=D.open;S.cdel=null;return vSheet()}
- if('close' in D){S.open=null;return vSheet()}
- if(D.edit){const i=S.items.find(x=>x.id==D.edit);S.draft=JSON.parse(JSON.stringify(i));S.open=null;S.tab='add';return render()}
+ if('close' in D){S.open=null;S.imp=null;return vSheet()}
+ if(D.edit){const i=S.items.find(x=>x.id==D.edit);S.draft=JSON.parse(JSON.stringify(i));S.undo=null;S.open=null;S.tab='add';return render()}
  if(D.del){if(S.cdel!=D.del){S.cdel=D.del;return vSheet()}S.items=S.items.filter(i=>i.id!=D.del);S.folders.forEach(f=>f.items=f.items.filter(x=>x!=D.del));for(const k in S.by)S.by[k]=S.by[k].filter(p=>p.id!=D.del);S.open=null;S.cdel=null;save(undefined,'Deleted');return render()}
  if(D.place){addToRoom(D.place);S.open=null;S.tab='room';toast('Added to '+ROOMS[S.rid].n);return render()}
  if(D.room){S.rid=D.room;S.sel=null;save('rooms','',false);return render()}
@@ -319,13 +337,14 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest('bu
  if('addf' in D){FL().push({k:'',v:''});return render()}
  if(D.rmf){FL().splice(+D.rmf,1);return render()}
  if(D.mv){const[n,s]=D.mv.split(':').map(Number),F=FL(),m=n+s;if(m>=0&&m<F.length)[F[n],F[m]]=[F[m],F[n]];return render()}
- if('cancel' in D){S.draft=null;S.tab='catalog';return render()}
+ if('cancel' in D){S.draft=null;S.undo=null;S.tab='catalog';return render()}
  if('save' in D){const d=S.draft;if(!d.art)return toast('Add an image first');if(!d.name.trim())return toast('Give it a name first');
   const rec={id:d.id||Date.now().toString(36),name:d.name.trim(),fields:d.fields.map(c=>({k:c.k.trim()||'Detail',v:c.v.trim()})).filter(c=>c.v),art:d.art,rar:rOf(d)?d.rar:'',mod:Date.now()};
   const n=S.items.findIndex(i=>i.id==rec.id);if(n>-1)S.items[n]=rec;else S.items.unshift(rec);
-  S.draft=null;S.tab='catalog';save('items','Saved');render()}});
+  S.draft=null;S.undo=null;S.tab='catalog';save('items','Saved');render()}});
 document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(D.rn!==undefined||D.rs||D.rc){const n=+(D.rn??D.rs??D.rc),r=S.cfg.rar[n];if(!r)return;if(D.rn!==undefined)r.n=t.value;else if(D.rs)r.s=t.value;else r.c=t.value;$('#rp'+n).innerHTML=ric(r,'');clearTimeout(S.ct);S.ct=setTimeout(()=>save('cfg'),400)}
+ else if(t.id=='iq'){S.imp.q=t.value;$('#ilist').innerHTML=impList()}
  else if(t.id=='q'){S.q=t.value;$('#res').innerHTML=vGrid()}
  else if(D.f)S.draft[D.f]=t.value;
  else if(D.ck!==undefined)FL()[D.ck].k=t.value;
@@ -362,7 +381,7 @@ async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='k
 let sw=null;
 document.addEventListener('pointerdown',e=>{const g=e.target.closest('.grab');if(g){sw={y:e.clientY,p:g.parentNode,d:0};try{g.setPointerCapture(e.pointerId)}catch(x){}}});
 document.addEventListener('pointermove',e=>{if(sw){sw.d=Math.max(0,e.clientY-sw.y);sw.p.style.transform='translateY('+sw.d+'px)'}});
-document.addEventListener('pointerup',()=>{if(sw){const d=sw.d;sw.p.style.transform='';sw=null;if(d>80){S.open=null;vSheet()}}});
+document.addEventListener('pointerup',()=>{if(sw){const d=sw.d;sw.p.style.transform='';sw=null;if(d>80){S.open=null;S.imp=null;vSheet()}}});
 /* hold to reorder items */
 let rd=null,noc=false;
 const ordCards=c=>[...c.children].filter(x=>x.matches('.card'));
