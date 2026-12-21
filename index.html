@@ -203,6 +203,7 @@ a.pill{display:inline-block}
 .fr{position:relative;display:block;padding:.42em;border-radius:.12em;background:var(--fc);font-size:inherit;box-shadow:0 .45em .8em rgba(40,25,10,.3),inset 0 0 0 .1em rgba(255,255,255,.22),inset 0 0 0 .32em rgba(0,0,0,.12)}
 .mat{display:block;padding:.6em;background:#fbf8f2;box-shadow:inset .08em .12em .3em rgba(0,0,0,.25)}
 .fr img{display:block;height:calc(6em*var(--s));max-width:calc(8.5em*var(--s));object-fit:contain}
+.gal.gc{display:grid;grid-template-columns:repeat(var(--gc),minmax(0,1fr));justify-items:center}.gal.gc .fr{max-width:100%}.gal.gc .mat{max-width:100%}.gal.gc .fr img{height:calc(var(--gh)*var(--s));max-width:100%}.gal.gc.mini{gap:1em .8em}
 .fr.sel{outline:2px dashed var(--sage);outline-offset:4px}
 .cab.mini,.bs.mini,.gal.mini{position:absolute;inset:0;border-radius:0;font-size:5px;box-shadow:none}.cab.mini,.bs.mini{display:flex;flex-direction:column;justify-content:center}.mini .gl,.mini .bsin{overflow:hidden}.gal.mini{min-height:0;padding:1em;gap:1.2em}
 .binder.jw{padding:14px;background:linear-gradient(160deg,var(--t),color-mix(in srgb,var(--t) 65%,#000));box-shadow:var(--sh),inset 0 0 0 3px rgba(222,184,96,.55)}
@@ -261,7 +262,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROOMS={cream:{n:'Cream loft',fl:'#E8D5B8',wl:'#F3E8D8',wr:'#EBDDC8',ac:'#C9A27F'},sage:{n:'Sage nook',fl:'#D9D2BC',wl:'#C9D4BF',wr:'#BBC9B0',ac:'#8FA286'},clay:{n:'Clay studio',fl:'#E2C9AE',wl:'#EBC9AF',wr:'#DDB296',ac:'#B8745A'}};
 let S={items:[],cols:[],rid:null,pg:0,mv:null,cd:null,pk:null,oc:false,by:{},tab:'catalog',q:'',sel:null,snap:false,draft:null,open:null,cdel:null,meta:{last:0,changes:0},persist:'',hide:false,cv:'items',folders:[],fid:null,fd:null,sub:'',err:'',cfg:null,imp:null,undo:null};
-const VER='2.8';
+const VER='2.9';
 /* settings and rarities */
 const RAR0=[['common','Common','circle','#9A9A9A'],['uncommon','Uncommon','circle','#4FA35B'],['rare','Rare','circle','#8E5BC0'],['super','Super rare','diamond','#3E8FD0'],['hyper','Hyper rare','star','#EDB51C'],['legendary','Legendary','crown','#E5772E'],['unique','One of a kind','heart','#DB4A66']].map(a=>({id:a[0],n:a[1],s:a[2],c:a[3]}));
 const CFG0=()=>({theme:'auto',accent:'sage',cols:'auto',start:'catalog',sort:'manual',line:'first',badge:true,snap:false,pad:true,dateNew:true,remind:'3',share:{on:false,rooms:true,want:true,hearts:true,notes:false,name:'',hide:['value','notes','from'],v:2},rar:RAR0.map(r=>({...r}))});
@@ -339,7 +340,7 @@ const ACH=[['first','First keepsake','Add your first keepsake',x=>[x.n,1]],['ten
  ['tags','Tagger','Tag 10 keepsakes',x=>[x.tagged,10]],['folders','Organizer','Make 5 folders',x=>[S.folders.length,5]],['curator','Curator','Make 5 collections',x=>[S.cols.length,5]],['page','Full page','Fill a whole binder page',x=>[x.page,1]],
  ['set','Set complete','Finish a binder set',x=>[x.set,1]],['worth','Treasure chest','Reach a total value of 1,000',x=>[Math.floor(x.val),1000]],['lend','Generous','Lend something to a friend',x=>[x.lend,1]],['share','Open house','Share your keepsakes',x=>[x.share,1]]];
 function achCtx(){const O=S.items.filter(i=>!i.want),last=S.cfg.rar[S.cfg.rar.length-1],sl=S.cols.filter(c=>SLOTY(c.style));
- const page=sl.some(c=>{const m={};S.by[c.id].forEach(p=>{const i=ofItem(p);if(i&&!i.want&&p.n>=0){const g=Math.floor(p.n/SLOTS);m[g]=(m[g]||0)+1}});return Object.values(m).some(v=>v>=SLOTS)});
+ const page=sl.some(c=>{const m={};S.by[c.id].forEach(p=>{const i=ofItem(p);if(i&&!i.want&&p.n>=0){const g=Math.floor(p.n/PER(c));m[g]=(m[g]||0)+1}});return Object.values(m).some(v=>v>=PER(c))});
  return {n:O.reduce((a,i)=>a+(i.qty||1),0),rarest:last?O.filter(i=>i.rar==last.id).length:0,wish:S.meta.wish||0,story:O.filter(i=>i.got&&i.src).length,tagged:O.filter(i=>i.tags&&i.tags.length).length,page:page?1:0,
   set:sl.some(c=>c.set&&have(c)>=c.set)?1:0,val:O.reduce((a,i)=>a+(valOf(i)||0)*(i.qty||1),0),lend:(S.meta.lent||0)+(S.items.some(i=>i.loan)?1:0),share:S.cfg.share.on?1:0}}
 const achNow=()=>{const x=achCtx();return ACH.map(a=>{const[h,n]=a[3](x);return [a,h,n,h>=n]})};
@@ -430,21 +431,25 @@ function vPad(){if(!S.cfg.pad&&!S.sel)return '';const L=S.by[S.rid],p=L.find(q=>
  return `<div class="pad"><div class="sh"><button class="pill" data-cyc="-1" ${c}>‹ Prev</button><span class="nm">${it?esc(it.name):'Nothing selected'}</span><button class="pill" data-cyc="1" ${c}>Next ›</button></div><div class="pm"><div class="dpad"><button class="u" data-nudge="0,-1" ${d}>${AR}</button><button class="l" data-nudge="-1,0" ${d}>${AR}</button><span class="c"></span><button class="r" data-nudge="1,0" ${d}>${AR}</button><button class="d" data-nudge="0,1" ${d}>${AR}</button></div><div class="abxy"><button class="rb t" data-size="1" ${d}>+</button><button class="rb l" data-act="flip" ${d}>Flip</button><button class="rb r" data-act="lock" ${d}>${p&&p.lock?'Unlock':'Lock'}</button><button class="rb b" data-size="-1" ${d}>−</button></div></div>${acts}<p class="hint" style="text-align:center;margin:10px 0 0;font-size:13px">Tap an item to select it. Hold the arrows or + and − to keep going.</p></div>`}
 /* ---------- collections: rooms, card binders and clothing racks ---------- */
 const STY={cream:'Cream loft',sage:'Sage nook',clay:'Clay studio',binder:'Card binder',rack:'Clothing rack',cabinet:'Glass cabinet',shelf:'Bookshelf',gallery:'Gallery wall',jewel:'Jewelry box'};
-const SDESC={cream:'Room',sage:'Room',clay:'Room',binder:'16 slots a page',rack:'Rail and shelves',cabinet:'Lit glass shelves',shelf:'Spines or covers',gallery:'Framed pictures',jewel:'16 spots a tray'};
+const SDESC={cream:'Room',sage:'Room',clay:'Room',binder:'16 slots a page',rack:'Rail and shelves',cabinet:'Lit glass shelves',shelf:'Spines or covers',gallery:'Framed pictures',jewel:'Velvet trays'};
 const SLOTY=s=>s=='binder'||s=='jewel',ROWY=s=>s=='rack'||s=='cabinet'||s=='shelf'||s=='gallery',PW=c=>c.style=='jewel'?'tray':'page',BOX=c=>c.style=='jewel'?'box':'binder';
 const TINT={sage:['Sage','#7F9576'],clay:['Clay','#B4694A'],ocean:['Ocean','#4F7F99'],plum:['Plum','#80628F'],ink:['Charcoal','#4B4642']};
 const SLOTS=16,MAXP=60;
+const PER=c=>c&&c.style=='jewel'?(c.grid||4)**2:SLOTS;
+const NR=c=>c.style=='rack'?Math.max(1,Math.min(3,c.rows||1)):Math.max(1,Math.min(6,c.rows||3));
+const ORD=c=>c.style=='rack'?[0,1,3,4].slice(0,NR(c)+1).concat(2):Array.from({length:NR(c)},(_,k)=>k);
+const eff=(c,p)=>{const o=ORD(c);if(o.includes(p.rw))return p.rw;return c.style=='rack'?1:Math.max(0,Math.min(o.length-1,p.rw))};
 const curC=()=>S.cols.find(c=>c.id==S.rid);
 const dArt=i=>i.alt||i.art;
 const dImg=(i,x='')=>{if(i.want)x=/class="/.test(x)?x.replace('class="','class="wt '):x+' class="wt"';return dImg0(i,x)};
 const dImg0=(i,x='')=>`<img src="${dArt(i)}" data-a="${i.alt?'alt':'item'}:${i.id}" draggable="false" alt="" ${x}>`;
 const ofItem=p=>S.items.find(i=>i.id==p.id);
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const cleanCol=c=>({id:String(c.id),name:String(c.name||'Collection').slice(0,40),style:Object.hasOwn(STY,c.style)?c.style:'cream',tint:Object.hasOwn(TINT,c.tint)?c.tint:'sage',wide:c.wide===true,face:c.face===true,hid:c.hid===true,pages:Math.round(numb(c.pages,1,1,MAXP)),set:Math.round(numb(c.set,0,0,MAXP*SLOTS))});
+const cleanCol=c=>({id:String(c.id),name:String(c.name||'Collection').slice(0,40),style:Object.hasOwn(STY,c.style)?c.style:'cream',tint:Object.hasOwn(TINT,c.tint)?c.tint:'sage',wide:c.wide===true,face:c.face===true,hid:c.hid===true,pages:Math.round(numb(c.pages,1,1,MAXP)),set:Math.round(numb(c.set,0,0,MAXP*SLOTS)),rows:Math.round(numb(c.rows,0,0,6)),gcols:Math.round(numb(c.gcols,0,0,6)),grid:Math.round(numb(c.grid,4,3,5))});
 /* every card gets its own slot, even after two devices fill the same one */
 function fixSlots(L){const used=new Set(),wait=[];L.forEach(p=>{if(p.n<0||used.has(p.n))wait.push(p);else used.add(p.n)});let n=0;wait.forEach(p=>{while(used.has(n))n++;p.n=n;used.add(n)});return L}
 const colPlaces=(c,L)=>{const P=cleanPlaces(L);return SLOTY(c.style)?fixSlots(P):P};
-const pagesOf=c=>{const m=Math.max(-1,...S.by[c.id].filter(ofItem).map(p=>p.n));return Math.min(MAXP,Math.max(VIEW?1:c.pages,Math.floor(m/SLOTS)+1,Math.ceil((c.set||0)/SLOTS),1))};
+const pagesOf=c=>{const m=Math.max(-1,...S.by[c.id].filter(ofItem).map(p=>p.n));return Math.min(MAXP,Math.max(VIEW?1:c.pages,Math.floor(m/PER(c))+1,Math.ceil((c.set||0)/PER(c)),1))};
 const have=c=>new Set(S.by[c.id].filter(p=>p.n>=0&&p.n<c.set&&ofItem(p)&&!ofItem(p).want).map(p=>p.n)).size;
 const progH=c=>{const n=have(c),p=Math.round(n/c.set*100);return `<div class="prog"><div><b>${n} of ${c.set} collected</b><span>${p}%</span></div><i><i style="width:${p}%"></i></i></div>`};
 /* older versions had three fixed rooms: keep the ones that were used */
@@ -452,8 +457,8 @@ const oldRooms=by=>{const L=[];for(const k in ROOMS)if(by&&Array.isArray(by[k])&
 
 /* binder */
 const slotH=(c,n,mini)=>{if(c.set&&n>=c.set)return '<span class="slot off"></span>';const p=S.by[c.id].find(q=>q.n==n),i=p&&ofItem(p);if(mini||(VIEW&&!i))return `<span class="slot">${i?dImg(i):''}</span>`;
- return `<button class="slot ${i?'':'free'} ${i&&p.pid==S.mv?'sel':''}" data-slot="${n}" ${i?`data-pid="${p.pid}"`:''} aria-label="${i?esc(i.name):'Empty slot '+(c.set?n+1:n%SLOTS+1)}">${i?dImg(i):c.set?`<span class="no">${n+1}</span>`:'+'}</button>`};
-const pageH=(c,pg,mini)=>`<div class="page" style="--n:4">${Array.from({length:SLOTS},(_,k)=>slotH(c,pg*SLOTS+k,mini)).join('')}</div>`;
+ return `<button class="slot ${i?'':'free'} ${i&&p.pid==S.mv?'sel':''}" data-slot="${n}" ${i?`data-pid="${p.pid}"`:''} aria-label="${i?esc(i.name):'Empty slot '+(c.set?n+1:n%PER(c)+1)}">${i?dImg(i):c.set?`<span class="no">${n+1}</span>`:'+'}</button>`};
+const pageH=(c,pg,mini)=>`<div class="page" style="--n:${Math.round(Math.sqrt(PER(c)))}">${Array.from({length:PER(c)},(_,k)=>slotH(c,pg*PER(c)+k,mini)).join('')}</div>`;
 const binderH=(c,pg,mini)=>`<div class="binder ${c.style=='jewel'?'jw':''} ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><i class="ring"></i><i class="ring"></i><i class="ring"></i><div class="bk">${pageH(c,pg,mini)}</div></div>`;
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function flip(d){const c=curC();if(!c||!SLOTY(c.style))return;const n=S.pg+d;if(n<0||n>=pagesOf(c))return;const bk=$('.binder:not(.mini) .bk');S.pg=n;
@@ -465,16 +470,16 @@ function flip(d){const c=curC();if(!c||!SLOTY(c.style))return;const n=S.pg+d;if(
 
 /* clothing rack: rw 0 top shelf, 1 rail, 2 bottom shelf */
 const HANG='<svg class="hg" viewBox="0 0 100 46" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M50 22v-5c0-3 6-4 6-9a6 6 0 0 0-12 0" stroke="#8d8a86" stroke-width="3"/><path d="M50 22L7 42h86z" stroke="#B98A5E" stroke-width="6"/></svg>';
-function rackH(c,mini){const L=S.by[c.id].filter(ofItem),row=r=>{const R=L.filter(p=>p.rw==r).slice(0,mini?5:999);return R.map(p=>{const i=ofItem(p),t=mini?'span':'button',inn=(r==1?HANG:'')+dImg(i);return `<${t} class="ht ${p.pid==S.sel&&!mini?'sel':''}" style="--s:${p.s}" ${mini?'':`data-pid="${p.pid}" aria-label="${esc(i.name)}"`}>${inn}</${t}>`}).join('')};
- return `<div class="rack scr ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="rin"><div class="rrow up">${row(0)}</div><i class="board"></i><div class="rrow rail"><i class="bar"></i>${row(1)}</div><div class="rrow low">${row(2)}</div><i class="board"></i></div></div>`}
+function rackH(c,mini){const L=S.by[c.id].filter(ofItem),row=r=>{const R=L.filter(p=>eff(c,p)==r).slice(0,mini?5:999);return R.map(p=>{const i=ofItem(p),t=mini?'span':'button',inn=(r!=0&&r!=2?HANG:'')+dImg(i);return `<${t} class="ht ${p.pid==S.sel&&!mini?'sel':''}" style="--s:${p.s}" ${mini?'':`data-pid="${p.pid}" aria-label="${esc(i.name)}"`}>${inn}</${t}>`}).join('')};
+ return `<div class="rack scr ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="rin"><div class="rrow up">${row(0)}</div><i class="board"></i>${ORD(c).slice(1,-1).map(r=>`<div class="rrow rail"><i class="bar"></i>${row(r)}</div>`).join('')}<div class="rrow low">${row(2)}</div><i class="board"></i></div></div>`}
 
 /* glass cabinet, bookshelf, gallery wall */
 const hsh=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const tile=(p,mini)=>{const i=ofItem(p),t=mini?'i':'button';return `<${t} class="ht ${p.pid==S.sel&&!mini?'sel':''}" style="--s:${p.s}" ${mini?'':`data-pid="${p.pid}" aria-label="${esc(i.name)}"`}>${dImg(i)}</${t}>`};
-const rowsOf=(c,mini)=>{const L=S.by[c.id].filter(ofItem);return r=>L.filter(p=>p.rw==r).slice(0,mini?7:999)};
+const rowsOf=(c,mini)=>{const L=S.by[c.id].filter(ofItem);return r=>L.filter(p=>eff(c,p)==r).slice(0,mini?7:999)};
 const DEMO=n=>Array.from({length:n},(_,k)=>k);
 function cabH(c,mini,demo){const row=rowsOf(c,mini),dm=r=>demo?DEMO(3).map(k=>`<i class="ht"><i class="dm" style="height:${[3.6,4.6,3][(k+r)%3]}em;width:${[2.6,3,2.2][(k+r)%3]}em;border-radius:${['50% 50% .3em .3em','.4em','50%'][(k+r*2)%3]}"></i></i>`).join(''):'';
- return `<div class="cab ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="gl scr"><div class="rin">${[0,1,2].map(r=>`<div class="rrow">${row(r).map(p=>tile(p,mini)).join('')||dm(r)}</div><i class="plate"></i>`).join('')}</div></div><i class="glare"></i></div>`}
+ return `<div class="cab ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="gl scr"><div class="rin">${ORD(c).map(r=>`<div class="rrow">${row(r).map(p=>tile(p,mini)).join('')||dm(r)}</div><i class="plate"></i>`).join('')}</div></div><i class="glare"></i></div>`}
 const spC=new Map(),spWait=new Set(),SPAL=['#8C5A3C','#3F5F73','#6B7F4F','#7A4B63','#B0893F','#2F2A27','#A4553F','#51657F'];
 function spCol(i){const a=dArt(i),k=i.id+'|'+a.length;if(spC.has(k))return spC.get(k);const f=[SPAL[hsh(i.id)%SPAL.length],'#fff'];
  if(!spWait.has(k)){spWait.add(k);load(a).then(im=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;
@@ -483,11 +488,11 @@ function spCol(i){const a=dArt(i),k=i.id+'|'+a.length;if(spC.has(k))return spC.g
  return f}
 const spine=(p,mini)=>{const i=ofItem(p),[bg,fg]=spCol(i),h=hsh(i.id),t=mini?'i':'button';return `<${t} class="spine ${i.want?'wt':''} ${p.pid==S.sel&&!mini?'sel':''}" data-sc="${esc(i.id)}" style="--c:${bg};--f:${fg};--w:${(1.5+h%9/10).toFixed(1)}em;--h:${((6.5+(h>>4)%12/10)*p.s).toFixed(2)}em" ${mini?'':`data-pid="${p.pid}" aria-label="${esc(i.name)}"`}>${mini?'':`<span>${esc(i.name)}</span>`}</${t}>`};
 function shelfH(c,mini,demo){const row=rowsOf(c,mini),dm=r=>demo?DEMO(6).map(k=>`<i class="spine" style="--c:${SPAL[(k*3+r)%8]};--w:${1.4+(k+r)%3*.3}em;--h:${5.6+(k*7+r)%5*.4}em"></i>`).join(''):'';
- return `<div class="bs ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="bsin scr"><div class="rin">${[0,1,2].map(r=>`<div class="rrow bkr">${row(r).map(p=>c.face?tile(p,mini):spine(p,mini)).join('')||dm(r)}</div><i class="board"></i>`).join('')}</div></div></div>`}
+ return `<div class="bs ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}"><div class="bsin scr"><div class="rin">${ORD(c).map(r=>`<div class="rrow bkr">${row(r).map(p=>c.face?tile(p,mini):spine(p,mini)).join('')||dm(r)}</div><i class="board"></i>`).join('')}</div></div></div>`}
 const FRC=['#2D2824','#B98A5E','#C9A24E','#EFE9DF','#6F4A33'];
 function galH(c,mini,demo){const L=S.by[c.id].filter(ofItem).slice(0,mini?6:999),t=mini?'i':'button';
  const h=L.map(p=>{const i=ofItem(p);return `<${t} class="fr ${p.pid==S.sel&&!mini?'sel':''}" style="--s:${p.s};--fc:${FRC[hsh(p.pid)%5]}" ${mini?'':`data-pid="${p.pid}" aria-label="${esc(i.name)}"`}><i class="mat">${dImg(i)}</i></${t}>`}).join('')||(demo?DEMO(5).map(k=>`<i class="fr" style="--fc:${FRC[k]}"><i class="mat"><i class="dm" style="width:${[5,4,6,4.4,5][k]}em;height:${[6,4.6,4.2,5.6,4][k]}em"></i></i></i>`).join(''):'');
- return `<div class="gal ${mini?'mini':''}" style="--t:${TINT[c.tint][1]}">${h}</div>`}
+ return `<div class="gal ${c.gcols?'gc':''} ${mini?'mini':''}" style="--t:${TINT[c.tint][1]};--gc:${c.gcols||1};--gh:${[0,13,8.5,6.2,4.8,3.9,3.3][c.gcols||0]}em">${h}</div>`}
 const showH=(c,mini,demo)=>SLOTY(c.style)?binderH(c,mini?0:S.pg,mini):c.style=='rack'?rackH(c,mini):c.style=='cabinet'?cabH(c,mini,demo):c.style=='shelf'?shelfH(c,mini,demo):c.style=='gallery'?galH(c,mini,demo):roomMini(c);
 /* list, one collection, and the create/edit form */
 const roomMini=c=>`${roomSVG(ROOMS[c.style])}${S.by[c.id].filter(ofItem).map(p=>dImg(ofItem(p),`class="pv" style="${pst(p)}"`)).join('')}`;
@@ -502,11 +507,11 @@ function vRoom(){if(S.cd)return vColEdit();const c=curC();if(!c){S.rid=null;retu
 const pick=p=>{const i=p&&ofItem(p);return i?`<div class="sh" style="justify-content:center"><span class="nm">${esc(i.name)}</span></div>`:''};
 function vCtl(){const c=curC();if(!c)return '';const p=S.by[S.rid].find(q=>q.pid==S.sel);
  if(SLOTY(c.style)){const N=pagesOf(c),pg=`<div class="sh" style="margin:0"><button class="pill" data-flip="-1" ${S.pg?'':'disabled'}>‹ Back</button><span class="nm" aria-live="polite">${PW(c)=='tray'?'Tray':'Page'} ${S.pg+1} of ${N}</span><button class="pill" data-flip="1" ${S.pg<N-1?'':'disabled'}>Next ›</button></div>`;if(VIEW)return `<div class="pad">${pg}</div>`;
-  const a=S.pg*SLOTS,empty=!S.by[c.id].some(q=>q.n>=a&&q.n<a+SLOTS&&ofItem(q));
+  const a=S.pg*PER(c),empty=!S.by[c.id].some(q=>q.n>=a&&q.n<a+PER(c)&&ofItem(q));
   return `<div class="pad">${pg}${S.mv?`<div style="margin-top:14px">${pick(S.by[c.id].find(q=>q.pid==S.mv))}<div class="row" style="justify-content:center"><button class="pill" data-cact="mvx">Cancel move</button></div></div>`:`<div class="row" style="justify-content:center;margin-top:12px"><button class="pill" data-cact="addp" ${N<MAXP?'':'disabled'}>Add ${PW(c)}</button>${empty&&N>1?'<button class="pill del" data-cact="delp">Remove this ${PW(c)}</button>':''}</div>`}<p class="hint" style="text-align:center;margin:10px 0 0;font-size:13px">${S.mv?'Tap the slot to move it to. If it’s taken, they swap. You can turn pages first.':(PW(c)=='tray'?'Swipe for the next tray. Tap a piece for its details, or an empty spot to fill it.':'Swipe to turn the page. Tap a card for its details, or an empty slot to fill it.')}</p></div>`}
  if(ROWY(c.style)){if(VIEW)return '';if(!p)return `<p class="hint" style="text-align:center;margin:12px 0 0;font-size:13px">${S.by[c.id].some(ofItem)?'Tap an item to move or resize it.'+(c.style=='gallery'?'':' Swipe sideways to see more.'):c.style=='rack'?'Tap a keepsake below to hang it up.':'Tap a keepsake below to add it.'}</p>`;
-  const R=S.by[c.id].filter(q=>(c.style=='gallery'||q.rw==p.rw)&&ofItem(q)),n=R.indexOf(p),b=(a,t,ok)=>`<button class="pill" data-cact="${a}" ${ok?'':'disabled'}>${t}</button>`;
-  return `<div class="pad">${pick(p)}<div class="row" style="justify-content:center">${b('lt','‹ Left',n>0)}${b('rt','Right ›',n<R.length-1)}${c.style=='gallery'?'':c.style=='rack'?b('rup',p.rw==2?'To rail':'To top shelf',p.rw>0)+b('rdn',p.rw==0?'To rail':'To bottom shelf',p.rw<2):b('rup','Up a shelf',p.rw>0)+b('rdn','Down a shelf',p.rw<2)}</div><div class="row" style="justify-content:center;margin-top:8px">${b('sm','Smaller',p.s>.5)}${b('lg','Larger',p.s<1.6)}${b('view','View',true)}<button class="pill del" data-cact="rm">Remove</button></div></div>`}
+  const R=S.by[c.id].filter(q=>(c.style=='gallery'||eff(c,q)==eff(c,p))&&ofItem(q)),n=R.indexOf(p),b=(a,t,ok)=>`<button class="pill" data-cact="${a}" ${ok?'':'disabled'}>${t}</button>`;
+  return `<div class="pad">${pick(p)}<div class="row" style="justify-content:center">${b('lt','‹ Left',n>0)}${b('rt','Right ›',n<R.length-1)}${c.style=='gallery'?'':(()=>{const o=ORD(c),k=o.indexOf(eff(c,p)),u=k>0,d=k<o.length-1;return c.style=='rack'&&NR(c)==1?b('rup',p.rw==2?'To rail':'To top shelf',u)+b('rdn',p.rw==0?'To rail':'To bottom shelf',d):b('rup',c.style=='rack'?'Up':'Up a shelf',u)+b('rdn',c.style=='rack'?'Down':'Down a shelf',d)})()}</div><div class="row" style="justify-content:center;margin-top:8px">${b('sm','Smaller',p.s>.5)}${b('lg','Larger',p.s<1.6)}${b('view','View',true)}<button class="pill del" data-cact="rm">Remove</button></div></div>`}
  return VIEW?'':vPad()}
 const dotB=(k,on)=>`<button class="sw2 ${on?'on':''}" data-ctint="${k}" aria-pressed="${on}" aria-label="${TINT[k][0]}" style="background:${TINT[k][1]}"></button>`;
 /* sample cards so each style shows what it looks like */
@@ -515,6 +520,9 @@ function vColEdit(){const d=S.cd,room=!!ROOMS[d.style];return `<button class="ch
 <label class="f" style="margin:0 0 14px">Name<input class="in" id="cname" maxlength="40" value="${esc(d.name)}" placeholder="${{binder:'My cards',rack:'My wardrobe',cabinet:'My figures',shelf:'My books',gallery:'My art',jewel:'My jewelry'}[d.style]||'My room'}"></label>
 <div class="grid two" style="margin-top:0">${Object.keys(STY).map(k=>`<button class="card ${d.style==k?'sel':''}" aria-pressed="${d.style==k}" data-csty="${k}">${styleMini(k,d)}<b>${STY[k]}</b><span>${SDESC[k]}</span></button>`).join('')}</div>
 ${room?'':`<h3>Color</h3><div class="row">${Object.keys(TINT).map(k=>dotB(k,d.tint==k)).join('')}</div>`}
+${{cabinet:1,shelf:1,rack:1}[d.style]?`<h3>${d.style=='rack'?'Rails':'Shelves'}</h3><div class="row" style="align-items:center"><div class="stp"><button data-crows="-1" aria-label="Fewer" ${NR(d)>1?'':'disabled'}>−</button><b aria-live="polite">${NR(d)}</b><button data-crows="1" aria-label="More" ${NR(d)<(d.style=='rack'?3:6)?'':'disabled'}>+</button></div></div><p class="mut" style="margin:6px 4px 0;font-size:13px">${d.style=='rack'?'Plus a shelf above and below. Things on a removed rail move to the first one.':'Things on a removed shelf move to the bottom one.'}</p>`:''}
+${d.style=='gallery'?`<h3>Pictures per row</h3><div class="seg">${[0,1,2,3,4,5,6].map(k=>`<button data-cgc="${k}" class="${(d.gcols||0)==k?'on':''}" aria-pressed="${(d.gcols||0)==k}">${k||'Auto'}</button>`).join('')}</div>`:''}
+${d.style=='jewel'?`<h3>Spots per tray</h3><div class="seg">${[3,4,5].map(k=>`<button data-cgrid="${k}" class="${(d.grid||4)==k?'on':''}" aria-pressed="${(d.grid||4)==k}">${k} by ${k}</button>`).join('')}</div><p class="mut" style="margin:6px 4px 0;font-size:13px">Pieces keep their order and flow onto the next tray.</p>`:''}
 ${d.style=='shelf'?`<h3>Show books as</h3><div class="seg"><button data-cface="0" class="${d.face?'':'on'}" aria-pressed="${!d.face}">Spines</button><button data-cface="1" class="${d.face?'on':''}" aria-pressed="${!!d.face}">Covers</button></div>`:''}
 ${d.style=='binder'?`<h3>Set size</h3><input class="in" id="cset" type="number" inputmode="numeric" min="0" max="${MAXP*SLOTS}" aria-label="Set size" value="${d.set||''}" placeholder="Like 165"><p class="mut" style="margin:6px 4px 0;font-size:13px">Optional. Numbers the slots and shows how much of the set you have. Wishlist cards don’t count until you get them.</p>`:''}
 ${ONL.ok?`<div class="set" style="margin-top:20px"><div class="sw"><div class="lb">Hide from visitors<small>Leaves this collection out of your shared page</small></div><button class="tog" role="switch" aria-checked="${d.hid}" aria-label="Hide from visitors" data-chid></button></div></div>`:''}
@@ -522,22 +530,22 @@ ${ONL.ok?`<div class="set" style="margin-top:20px"><div class="sw"><div class="l
 
 /* pickers: an item for a slot, or a collection for an item */
 const pkList=()=>{const t=S.pk.q.toLowerCase().split(/\s+/).filter(Boolean),L=S.items.filter(i=>t.every(w=>hay(i).includes(w)));return L.length?L.map(i=>`<button data-pkitem="${i.id}"><img src="${dArt(i)}" alt=""><div><b>${esc(i.name)}</b><small>${S.by[S.rid].some(p=>p.id==i.id)?'Already in here':esc(i.fields.map(c=>c.v).join(', ')||'No details')}</small></div>${rOf(i)?ric(rOf(i)):''}</button>`).join(''):`<p class="mut" style="text-align:center;padding:24px 0">${S.items.length?'Nothing matches that search.':'Add a keepsake to the catalog first.'}</p>`};
-const vPk=()=>`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button>${S.pk.m=='slot'?`<h2>Fill slot ${S.pk.n%SLOTS+1}</h2><input id="pkq" class="search" type="search" aria-label="Search keepsakes" placeholder="Search keepsakes"><div class="il" id="pklist">${pkList()}</div>`:`<h2>Add to a collection</h2><div class="il" style="min-height:0">${S.cols.map(c=>`<button data-pkcol="${c.id}"><span class="pkm">${miniH(c)}</span><div><b>${esc(c.name)}</b><small>${STY[c.style]}, ${nIn(c)}</small></div></button>`).join('')}</div>`}</div>`;
+const vPk=()=>`<div class="scrim" data-close></div><div class="panel"><div class="grab"></div><button class="x" data-close aria-label="Close">×</button>${S.pk.m=='slot'?`<h2>Fill slot ${S.pk.n%PER(curC())+1}</h2><input id="pkq" class="search" type="search" aria-label="Search keepsakes" placeholder="Search keepsakes"><div class="il" id="pklist">${pkList()}</div>`:`<h2>Add to a collection</h2><div class="il" style="min-height:0">${S.cols.map(c=>`<button data-pkcol="${c.id}"><span class="pkm">${miniH(c)}</span><div><b>${esc(c.name)}</b><small>${STY[c.style]}, ${nIn(c)}</small></div></button>`).join('')}</div>`}</div>`;
 
 function addTo(cid,id,n){const c=S.cols.find(q=>q.id==cid),L=S.by[cid];if(!c)return false;const p={pid:rid(),id,x:44+Math.random()*12,y:70+Math.random()*6,s:1,f:false,z:0,lock:false,n:-1,g:16,rw:1};
- if(SLOTY(c.style)){if(n===undefined){const used=new Set(L.filter(ofItem).map(q=>q.n)),from=cid==S.rid?S.pg*SLOTS:0;n=from;while(used.has(n))n++;if(n>=MAXP*SLOTS){n=0;while(used.has(n))n++}if(n>=MAXP*SLOTS){toast('This '+BOX(c)+' is full');return false}}
-  S.by[cid]=L.filter(q=>q.n!=n);p.n=n;c.pages=Math.max(c.pages,Math.floor(n/SLOTS)+1);S.pg=Math.floor(n/SLOTS)}
+ if(SLOTY(c.style)){if(n===undefined){const used=new Set(L.filter(ofItem).map(q=>q.n)),from=cid==S.rid?S.pg*PER(c):0;n=from;while(used.has(n))n++;if(n>=MAXP*SLOTS){n=0;while(used.has(n))n++}if(n>=MAXP*SLOTS){toast('This '+BOX(c)+' is full');return false}}
+  S.by[cid]=L.filter(q=>q.n!=n);p.n=n;c.pages=Math.max(c.pages,Math.floor(n/PER(c))+1);S.pg=Math.floor(n/PER(c))}
  S.by[cid].push(p);S.sel=SLOTY(c.style)?null:p.pid;save('rooms');return true}
 function cact(a){const c=curC();if(!c)return;const L=S.by[c.id],p=L.find(q=>q.pid==S.sel);
  if(a=='addp'){c.pages=Math.min(MAXP,pagesOf(c)+1);save('rooms');return flip(c.pages-1-S.pg)}
- if(a=='delp'){const s=S.pg*SLOTS,N=pagesOf(c);S.by[c.id]=L.filter(q=>q.n<s||q.n>=s+SLOTS);S.by[c.id].forEach(q=>{if(q.n>=s+SLOTS)q.n-=SLOTS});c.pages=Math.max(1,N-1);S.pg=Math.max(0,Math.min(S.pg,c.pages-1));save('rooms');return render()}
+ if(a=='delp'){const s=S.pg*PER(c),N=pagesOf(c);S.by[c.id]=L.filter(q=>q.n<s||q.n>=s+PER(c));S.by[c.id].forEach(q=>{if(q.n>=s+PER(c))q.n-=PER(c)});c.pages=Math.max(1,N-1);S.pg=Math.max(0,Math.min(S.pg,c.pages-1));save('rooms');return render()}
  if(!p)return;
  if(a=='view'){S.open=p.id;S.oc=true;S.cdel=null;return vSheet()}
  if(a=='move'||a=='mvx'){S.mv=a=='move'?p.pid:null;S.open=null;return render()}
  if(a=='rm'){S.open=null;S.by[c.id]=L.filter(q=>q!==p);S.sel=null}
  if(a=='sm'||a=='lg')p.s=Math.max(.5,Math.min(1.6,Math.round((p.s+(a=='lg'?.1:-.1))*10)/10));
- if(a=='rup')p.rw--;if(a=='rdn')p.rw++;
- if(a=='lt'||a=='rt'){const R=L.filter(q=>(c.style=='gallery'||q.rw==p.rw)&&ofItem(q)),o=R[R.indexOf(p)+(a=='rt'?1:-1)];if(o){const x=L.indexOf(p),y=L.indexOf(o);L[x]=o;L[y]=p}}
+ if(a=='rup'||a=='rdn'){const o=ORD(c),k=o.indexOf(eff(c,p))+(a=='rdn'?1:-1);if(o[k]!==undefined)p.rw=o[k]}
+ if(a=='lt'||a=='rt'){const R=L.filter(q=>(c.style=='gallery'||eff(c,q)==eff(c,p))&&ofItem(q)),o=R[R.indexOf(p)+(a=='rt'?1:-1)];if(o){const x=L.indexOf(p),y=L.indexOf(o);L[x]=o;L[y]=p}}
  save('rooms');keepRack()}
 function keepRack(){const r=$('.scr:not(.mini)'),x=r?r.scrollLeft:0;render();const q=$('.scr:not(.mini)');if(q){q.scrollLeft=x;const e=q.querySelector('.sel');if(e){const a=e.getBoundingClientRect(),b=q.getBoundingClientRect();if(a.left<b.left+8)q.scrollLeft-=b.left+24-a.left;if(a.right>b.right-8)q.scrollLeft+=a.right-b.right+24}}}
 function tapSlot(n,pid){const c=curC(),L=S.by[c.id];
@@ -599,7 +607,10 @@ document.addEventListener('click',e=>{if(noc)return;const t=e.target.closest(VIE
  if('cnew' in D){S.cd={name:'',style:'binder',tint:'sage',wide:false,hid:false,pages:1,item:''};render();return scrollTo(0,0)}
  if('cedit' in D){S.cd={...curC(),item:''};S.cdel=null;S.mv=null;render();return scrollTo(0,0)}
  if('ccancel' in D){S.cd=null;S.cdel=null;render();return scrollTo(0,0)}
- if(D.csty){S.cd.style=D.csty;return render()}
+ if(D.csty){if((S.cd.style=='rack')!=(D.csty=='rack'))S.cd.rows=0;S.cd.style=D.csty;return render()}
+ if(D.crows){S.cd.rows=Math.max(1,Math.min(S.cd.style=='rack'?3:6,NR(S.cd)+ +D.crows));return render()}
+ if(D.cgc!==undefined){S.cd.gcols=+D.cgc;return render()}
+ if(D.cgrid){S.cd.grid=+D.cgrid;return render()}
  if(D.cface){S.cd.face=D.cface=='1';return render()}
  if(D.ctint){S.cd.tint=D.ctint;return render()}
  if('chid' in D){S.cd.hid=!S.cd.hid;return render()}
@@ -729,7 +740,7 @@ const cleanItem=i=>({id:String(i.id),name:String(i.name||'Untitled'),art:okImg(i
 const okD=d=>/^\d{4}-\d\d-\d\d$/.test(d);
 const cleanFolder=f=>({parent:okId(f.parent||'x')&&f.parent?String(f.parent):'',id:String(f.id),name:String(f.name||'Folder'),img:okImg(f.img)?f.img:'',fields:flds(f.fields),rule:f.rule&&f.rule.k?{k:String(f.rule.k),v:String(f.rule.v||'')}:null,items:(Array.isArray(f.items)?f.items:[]).map(String),order:(Array.isArray(f.order)?f.order:[]).map(String)});
 const slot16=p=>{const n=Math.round(numb(p.n??-1,-1,-1,MAXP*SLOTS-1));return p.g==16||n<0?n:Math.floor(n/12)*16+n%12};
-const cleanPlaces=L=>(Array.isArray(L)?L:[]).filter(p=>p&&okId(p.pid)&&okId(p.id)).map(p=>({pid:String(p.pid),id:String(p.id),x:numb(p.x,50,0,100),y:numb(p.y,72,10,100),s:numb(p.s,1,.3,3),f:!!p.f,z:numb(p.z,0,-1e4,1e4),lock:!!p.lock,n:slot16(p),g:16,rw:Math.round(numb(p.rw??1,1,0,2))}));
+const cleanPlaces=L=>(Array.isArray(L)?L:[]).filter(p=>p&&okId(p.pid)&&okId(p.id)).map(p=>({pid:String(p.pid),id:String(p.id),x:numb(p.x,50,0,100),y:numb(p.y,72,10,100),s:numb(p.s,1,.3,3),f:!!p.f,z:numb(p.z,0,-1e4,1e4),lock:!!p.lock,n:slot16(p),g:16,rw:Math.round(numb(p.rw??1,1,0,5))}));
 async function importData(f){try{const j=JSON.parse(await f.text());if(j.app!='keepsakes'||!Array.isArray(j.items))throw 0;let add=0,upd=0;
   if(j.cfg){if(!S.items.length)S.cfg={...cleanCfg(j.cfg),share:S.cfg.share};else cleanRar(j.cfg.rar).forEach(r=>{if(!S.cfg.rar.some(q=>q.id==r.id)&&j.items.some(i=>i&&i.rar==r.id))S.cfg.rar.push(r)});applyCfg()}
   for(const i of j.items){if(!i||!okId(i.id)||!okImg(i.art))continue;const rec=cleanItem(i),n=S.items.findIndex(x=>x.id==rec.id);if(n<0){S.items.push(rec);add++}else if(rec.mod>(S.items[n].mod||0)){S.items[n]=rec;upd++}}
@@ -881,7 +892,7 @@ function pubWant(){const m=new Map(),c=cleanCfg(S.cfg),sh=c.share;if(!sh.on)retu
  const add=(k,v,pics=[])=>m.set(k,{v,pics:pics.filter(p=>p[1]),h:hash(canon(v))}),ah=(k,a)=>a?hArt(k,a)+'s':'';
  vis.forEach(i=>add('item:'+i.id,{name:i.name,fields:F(i.fields),rar:i.rar||'',want:i.want||undefined,qty:i.qty>1?i.qty:undefined,tags:i.tags&&i.tags.length&&!hide.has('tags')?i.tags:undefined,got:i.got&&!hide.has('date got')?i.got:undefined,src:i.src&&!hide.has('from')?i.src:undefined,ah:ah('i'+i.id,i.art),ah2:i.alt?ah('d'+i.id,i.alt):undefined},[['item:'+i.id,i.art],['alt:'+i.id,i.alt]]));
  S.folders.forEach(f=>{const all=fItems(f),L=all.filter(i=>V.has(i.id)).map(i=>i.id);if(all.length&&!L.length)return;add('folder:'+f.id,{parent:f.parent||undefined,name:f.name,fields:F(f.fields),items:L,ah:ah('f'+f.id,f.img)},[['folder:'+f.id,f.img]])});
- const co=[];if(sh.rooms)S.cols.forEach(c=>{const L=colPlaces(c,S.by[c.id]).filter(p=>V.has(p.id));if(c.hid||!L.length)return;co.push(c.id);add('col:'+c.id,{name:c.name,style:c.style,tint:c.tint,wide:c.wide,face:c.face||undefined,set:c.set||undefined,places:L})});
+ const co=[];if(sh.rooms)S.cols.forEach(c=>{const L=colPlaces(c,S.by[c.id]).filter(p=>V.has(p.id));if(c.hid||!L.length)return;co.push(c.id);add('col:'+c.id,{name:c.name,style:c.style,tint:c.tint,wide:c.wide,face:c.face||undefined,set:c.set||undefined,rows:c.rows||undefined,gcols:c.gcols||undefined,grid:c.grid!=4?c.grid:undefined,places:L})});
  const fo=S.folders.map(f=>f.id).filter(x=>m.has('folder:'+x));add('order',{i:vis.map(i=>i.id),f:fo,c:co});
  add('cfg',{theme:c.theme,accent:c.accent,cols:c.cols,sort:c.sort,line:c.line,badge:c.badge,rar:c.rar,share:{on:true,name:sh.name,hearts:sh.hearts,notes:sh.notes}});return m}
 async function small(src){const im=await load(src),r=Math.min(1,480/Math.max(im.width,im.height));if(r==1)return src;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return outImg(c)}
